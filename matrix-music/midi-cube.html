@@ -71,7 +71,7 @@ details{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:1
 <div class="topline"><h2>Cube in modular 3-space</h2><span class="monotext" id="measure">Measure 1 · Beat 1</span></div>
 <div class="canvas-wrap"><canvas id="cube" aria-label="Three dimensional modular lattice with transformed cube"></canvas><div class="canvas-tag" id="xyz">v₀ = (2, 2, 2)</div></div>
 <div class="legend"><span><i class="key ghost"></i>Original cube</span><span><i class="key vertex"></i>Tracked vertex</span></div><div class="face-legend" id="faceLegend" aria-label="Colors of the original cube faces"></div>
-<div class="viewrow"><label><input id="ghost" type="checkbox" class="checkbox" checked> Original cube</label><label><input id="grid" type="checkbox" class="checkbox" checked> Lattice grid</label><button id="resetView" style="min-height:34px;padding:5px 8px;font-size:12px">Reset view</button></div>
+<div class="viewrow"><label><input id="ghost" type="checkbox" class="checkbox" checked> Original cube</label><label><input id="grid" type="checkbox" class="checkbox" checked> Lattice grid</label><label title="Scatter a fading copy of the colored faces on a return to the starting cube"><input id="cycleBurst" type="checkbox" class="checkbox" checked> Cube burst on return</label><button id="resetView" style="min-height:34px;padding:5px 8px;font-size:12px">Reset view</button></div>
 <p class="muted" style="margin-top:8px">Drag the cube with your mouse or finger to change the viewing angle. The camera stays still during playback.</p>
 <div class="interpolation-panel">
 <div class="topline"><h2>Continuous interpolation</h2><span id="interpPhase" class="monotext">Exact endpoint</span></div>
@@ -111,7 +111,7 @@ details{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:1
 <p>Choose pitch classes <code>C=0, C♯=1, …, B=11</code>. For each pitch class p, use <code>E(p) = [p 0 1; 1 0 0; 0 1 0]</code>. This has determinant 1 in ℤ₁₂. Multiply the generators in ascending pitch-class order: <code>A = E(pₘ)…E(p₁)</code>. Octaves and note doublings do not alter the chord matrix; a silent beat gives I. All octaves and doublings remain in the audio.</p>
 <p><strong>Meter-aware matrix cycles.</strong> The numerator counts notated pulses, and the denominator specifies their duration. In accent-group mode, adjacent pulses form a group (e.g. 7/8 = 2+2+3); a group matrix is the ordered product of the chord matrices for its pulses. Set a custom grouping for each meter to match the rhythm you hear. If <code>Gⱼ</code> is the jth group matrix, cumulative mode applies <code>Gⱼ … G₁</code> and carries the result forward to the next measure. Closed mode replaces the last group matrix with <code>(Gₙ₋₁ … G₁)⁻¹</code>, so the whole measure's product is I. The last group still plays all its original notes. Closure is the exact target of the final pulse/group. With interpolation, the cube reaches it by the end of that group; at 0% it arrives immediately. A single-step closed measure is necessarily I. The number of scheduled steps is not necessarily the least period of the cube.</p>
 <p>In the original power-based modes only: beat-onset sonority includes very near attacks and notes that sustain at least 1/8 beat beyond the boundary; whole-beat mode collects all pitched notes overlapping that metrical beat, including broken chords and passing notes. This is a computational chord extraction, not a music-theoretical chord label. In a measure with n beats, <code>P=Aₙ…A₁</code>. The earliest beat’s matrix acts first. For each new harmonic window its local cycle resets to the starting cube. The beat-locked rates apply the first power immediately, then advance at the chosen cadence. “Full cycle” shows every exponent from 0 through the matrix order within the selected harmonic window, so a high-order matrix can move quickly. “On downbeat only” applies once per measure; in chord mode, non-downbeats show the starting cube.</p>
-<p>The cube consists of eight labeled vertices at the corners of [2,7]³. Each transformed vertex is <code>Pv mod 12</code> where P is the accumulated matrix (or Mᵏ in power mode), displayed as a representative in the range 0–11. The six face colors follow their original vertex labels through every transformation. Edges connect these representatives, so they can wrap, skew, or appear to intersect; this is not generally a Euclidean cube after transformation. The edge length 5 is a unit modulo 12, so the complete labeled cube returns precisely when the entire matrix does. A single vertex may return earlier. The camera remains fixed unless you drag the view; only the matrix transformations are driven by musical timing.</p>
+<p>The cube consists of eight labeled vertices at the corners of [2,7]³. Each transformed vertex is <code>Pv mod 12</code> where P is the accumulated matrix (or Mᵏ in power mode), displayed as a representative in the range 0–11. The six face colors follow their original vertex labels through every transformation. When Cube burst on return is enabled, an exact return from a nonidentity transformation releases a short-lived copy of the colored faces; the underlying modular cube and music continue unchanged. Edges connect these representatives, so they can wrap, skew, or appear to intersect; this is not generally a Euclidean cube after transformation. The edge length 5 is a unit modulo 12, so the complete labeled cube returns precisely when the entire matrix does. A single vertex may return earlier. The camera remains fixed unless you drag the view; only the matrix transformations are driven by musical timing.</p>
 <p><strong>Interpolation.</strong> The exact modular endpoints are <code>v₀ = P₀v mod 12</code> and <code>v₁ = P₁v mod 12</code>, represented by coordinates in [0,11]. During each rhythmic interval the displayed point is <code>v(t) = (1 − t)v₀ + tv₁</code>, with <code>0 ≤ t ≤ 1</code>. At 100% the linear transition occupies the whole interval; shorter settings arrive sooner and hold the endpoint. Intermediate coordinates are in ℝ³, not ℤ₁₂³. Thus matrix products, modular cycles and MIDI timing do not change. Manual t inspection pauses the music, and each step button selects an exact endpoint.</p>
 <p>All matrices lie in SL₃(ℤ₁₂). Their orders are computed by dividing the group order <code>2¹⁵·3⁴·7·13</code> by prime factors and testing matrix powers. The Chinese remainder theorem decomposes the group over ℤ₃ and ℤ₄. The vertex period is computed by the same divisor method on the matrix's order.</p>
 <p>MIDI formats 0 and 1 with metrical (PPQ) timing are supported. The denominator of the MIDI time signature determines the metrical beat; for example 6/8 is counted as six eighth-note beats, not two dotted-quarter beats. The fixed-tempo option ignores the MIDI tempo map; the alternative follows it. Pitched note events are played with equal gain using the selected chip waveform. Source note-on/off timings are retained; controller data (including sustain pedal), original instrument timbres, pitch bends and velocity dynamics are not reproduced. Channel 10 percussion is approximated by short chip-style drum sounds and excluded from harmony analysis. Large files are limited to 10 MB, 60,000 note events, 20,000 metrical beats and 30 minutes at the selected tempo. No data from the loaded file leaves the browser. Personal preloads are imported once and stored in this browser, not on GitHub; clearing browser data or choosing Forget preloads removes the saved copies. The app never starts audio automatically.</p>
@@ -297,9 +297,10 @@ let savedPack=null,preloadSongs=new Map(),activePreset=null,lastPreset='invincib
 let song,analysis,timing,noteTimes=[],duration=0,songName='',manual=null,manualT=1,lastKey='',lastBarKey='',lastCurrentBar=0,tempoSettings={mode:'fixed',bpm:96};
 let ac=null,master=null,pulse=null,noise=null,live=new Set(),timer=null,playing=false,cursor=0,anchorCtx=0,anchorSong=0,noteCursor=0,gainPerNote=.06,starting=false;
 let viewYaw=-.60,viewPitch=.34,pointer=null;
+const BURST_SECONDS=.68;let burstCache=null,burstSince=0,burstTail=null;
 function timeNow(){return playing?Math.min(duration,Math.max(anchorSong,anchorSong+(ac.currentTime-anchorCtx))):cursor}
 function stopNodes(){for(const item of live){try{item.source.stop()}catch(e){}try{item.source.disconnect();item.gain.disconnect()}catch(e){}}live.clear()}
-function halt(){if(playing)cursor=timeNow();playing=false;if(timer!==null){clearInterval(timer);timer=null}stopNodes();$('play').textContent='▶ Play'}
+function halt(){if(playing)cursor=timeNow();playing=false;burstTail=null;if(timer!==null){clearInterval(timer);timer=null}stopNodes();$('play').textContent='▶ Play'}
 function initializeAudio(){if(ac)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Web Audio is not supported in this browser.');ac=new C();master=ac.createGain();master.gain.value=Number($('volume').value);master.connect(ac.destination);const re=new Float32Array(36),im=new Float32Array(36);for(let k=1;k<36;k++)re[k]=2*Math.sin(Math.PI*k*.25)/(Math.PI*k);pulse=ac.createPeriodicWave(re,im);noise=ac.createBuffer(1,Math.floor(ac.sampleRate*.4),ac.sampleRate);let z=noise.getChannelData(0);for(let i=0;i<z.length;i++)z[i]=Math.random()*2-1}
 function schedule(n,start,dt){
  if(dt<=0.002)return;const when=Math.max(ac.currentTime+.001,anchorCtx+start-anchorSong),end=when+dt;
@@ -311,13 +312,13 @@ function schedule(n,start,dt){
  src.connect(g);g.connect(master);const entry={source:src,gain:g};live.add(entry);src.onended=()=>{live.delete(entry);try{src.disconnect();g.disconnect()}catch(e){}};src.start(when);src.stop(finish+.001)
 }
 function pump(){
- if(!playing)return;const now=timeNow();if(now>=duration){cursor=duration;halt();cursor=duration;render(true);return}
+ if(!playing)return;const now=timeNow();if(now>=duration){const tail=finishBurstTail();cursor=duration;halt();cursor=duration;burstTail=tail;render(true);return}
  const horizon=now+.20;
  while(noteCursor<noteTimes.length&&noteTimes[noteCursor].s<=horizon){const n=noteTimes[noteCursor++];if(n.e>now){const s=Math.max(now,n.s);schedule(n,s,n.e-s)}}
 }
 async function play(){
  if(playing){halt();render(true);return}if(starting)return;starting=true;
- try{initializeAudio();await ac.resume();if(cursor>=duration-.005)cursor=0;manual=null;anchorCtx=ac.currentTime+.035;anchorSong=cursor;playing=true;noteCursor=0;
+ try{initializeAudio();await ac.resume();if(cursor>=duration-.005)cursor=0;manual=null;burstTail=null;burstSince=cursor;anchorCtx=ac.currentTime+.035;anchorSong=cursor;playing=true;noteCursor=0;
  while(noteCursor<noteTimes.length&&noteTimes[noteCursor].s<cursor){const n=noteTimes[noteCursor++];if(n.e>cursor)schedule(n,cursor,n.e-cursor)}
  pump();timer=setInterval(pump,40);$('play').textContent='❚❚ Pause';$('error').textContent='';
  }catch(e){halt();$('error').textContent='Playback failed: '+e.message}finally{starting=false;render(true)}
@@ -399,6 +400,99 @@ function visualState(s,sec=timing.toSec(s.tick)){
  const points=VERTICES.map(v=>lerpVertex(act(from,v),act(s.power,v),t));
  return {from,to:s.power,t,points,fraction};
 }
+// Each event is the instant an exact nonidentity-to-identity transition finishes.
+function burstEventTimes(){
+ const mode=$('mode').value,sample=$('sample').value,rate=$('rate').value;
+ const fraction=Math.max(0,Math.min(1,(Number($('transition').value)||0)/100));
+ const times=[];
+ function add(a,b){
+  const t0=timing.toSec(a),t1=timing.toSec(b);times.push(t0+fraction*(t1-t0));
+ }
+ if(mode==='meter'){
+  for(const plan of currentMeterPlan(sample)){
+   for(let k=0;k<plan.steps.length;k++){
+    if(!eq(plan.absolute[k],I)&&eq(plan.absolute[k+1],I))add(plan.steps[k].start,plan.steps[k].end);
+   }
+  }
+ }else{
+  let previous=I;
+  const windows=mode==='chord'?analysis.beats:analysis.bars;
+  for(const w of windows){
+   const chord=mode==='chord',bar=chord?analysis.bars[w.bar]:w;
+   const begin=chord?w.index:bar.beats[0].index,span=chord?1:bar.beats.length;
+   const chosen=Math.max(0,Math.min(span-1,(Number($('beatChoice').value)||1)-1));
+   const m=chord?w.mat[sample]:mode==='selected'?bar.beats[chosen].mat[sample]:bar.mat[sample];
+   const order=matrixOrder(m);
+   let first=1,last=1,width=span;
+   if(rate==='full'){first=0;last=order;width=span/(order+1)}
+   else if(rate==='measure'){first=last=chord?(w.within===0?1:0):1}
+   else if(rate==='0.5'&&chord){first=last=w.index%2===0?1:0}
+   else{width=1/Number(rate);last=Math.ceil(span/width-1e-9)}
+   const schedule=raw=>{const q=begin+(raw-first)*width;add(tickAtPulse(q),tickAtPulse(Math.min(begin+span,q+width)))};
+   if(!eq(previous,I)&&eq(pow(m,first),I))schedule(first);
+   if(order>1){
+    for(let raw=Math.max(order,Math.ceil((first+1)/order)*order);raw<=last;raw+=order)schedule(raw);
+   }
+   previous=pow(m,last);
+  }
+ }
+ return times;
+}
+function getBurstEvents(){
+ const mode=$('mode').value;
+ const key=JSON.stringify([mode,$('sample').value,mode==='meter'?null:$('rate').value,mode==='selected'?$('beatChoice').value:null,mode==='meter'?[$('grouping').value,$('closure').value,customGrouping]:null,$('transition').value]);
+ if(!burstCache||burstCache.analysis!==analysis||burstCache.timing!==timing||burstCache.key!==key){
+  burstCache={analysis,timing,key,times:burstEventTimes()};
+  burstSince=playing?timeNow():cursor;
+ }
+ return burstCache.times;
+}
+function finishBurstTail(){
+ if(!$('cycleBurst').checked)return null;
+ const times=getBurstEvents(),i=upperBound(times,duration,x=>x)-1,floor=Math.max(anchorSong,burstSince);
+ return i>=0&&times[i]>=floor-1e-8&&duration-times[i]<BURST_SECONDS?{at:Date.now(),floor}:null;
+}
+function activeBurstAges(sec){
+ if(!$('cycleBurst').checked||(!playing&&!burstTail))return [];
+ const times=getBurstEvents();
+ let now=sec,floor=Math.max(anchorSong,burstSince);
+ if(!playing&&burstTail){now=duration+(Date.now()-burstTail.at)/1000;floor=burstTail.floor}
+ const end=upperBound(times,now+1e-8,x=>x),out=[];
+ // Limit overlapping visual echoes without changing or skipping matrix steps.
+ for(let j=end-1;j>=0&&out.length<3;j--){
+  const event=times[j],age=Math.max(0,now-event);
+  if(age>=BURST_SECONDS||event<floor-1e-8)break;
+  out.push(age/BURST_SECONDS);
+ }
+ return out.reverse();
+}
+function burstFragments(u){
+ u=Math.max(0,Math.min(1,u));
+ const outward=2.6*(1-(1-u)**2),alpha=.72*Math.min(1,u/.075)*(1-u)**1.45;
+ const cubeCenter=[4.5,4.5,4.5],frags=[];
+ for(let i=0;i<FACES.length;i++){
+  const face=FACES[i].map(j=>VERTICES[j]),center=[0,1,2].map(d=>face.reduce((a,v)=>a+v[d],0)/4);
+  const normal=center.map((x,d)=>(x-cubeCenter[d])/2.5);
+  // Two triangular shards per face, separating gently along the original face.
+  for(const indices of [[0,1,2],[0,2,3]]){
+   const tri=indices.map(j=>face[j]),mid=[0,1,2].map(d=>tri.reduce((a,v)=>a+v[d],0)/3);
+   const points=tri.map(v=>v.map((x,d)=>mid[d]+(x-mid[d])*(1-.20*u)+normal[d]*outward+(mid[d]-center[d])*.75*u));
+   frags.push({points,color:FACE_COLORS[i].rgb,face:i,alpha});
+  }
+ }
+ return frags;
+}
+function drawCycleBursts(c,proj,sec){
+ for(const age of activeBurstAges(sec)){
+  const pieces=burstFragments(age).map(f=>({...f,projected:f.points.map(proj)}));
+  pieces.sort((a,b)=>a.projected.reduce((s,v)=>s+v[2],0)-b.projected.reduce((s,v)=>s+v[2],0));
+  for(const f of pieces){
+   c.fillStyle='rgba('+f.color.join(',')+','+f.alpha+')';
+   c.strokeStyle='rgba('+f.color.join(',')+','+Math.min(1,f.alpha*1.2)+')';c.lineWidth=1.3;
+   c.beginPath();f.projected.forEach((v,i)=>i?c.lineTo(v[0],v[1]):c.moveTo(v[0],v[1]));c.closePath();c.fill();c.stroke();
+  }
+ }
+}
 function renderInterpolation(s,visual){
  const {t,points,fraction}=visual;
  $('transitionValue').textContent=Math.round(fraction*100)+'%';
@@ -472,7 +566,7 @@ function renderUI(s,t,force){
   const changes=analysis.bars.filter(changed);$('prevMeter').disabled=!changes.some(b=>b.index<=s.bar.index)&&s.bar.index===0;$('nextMeter').disabled=!changes.some(b=>b.index>s.bar.index);
  }
 }
-function renderCube(s,visual=visualState(s)){
+function renderCube(s,visual=visualState(s),sec=timing.toSec(s.tick)){
  const canvas=$('cube'),r=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
  if(!r.width||!r.height)return;
  const W=r.width,H=r.height,wp=Math.round(W*dpr),hp=Math.round(H*dpr);if(canvas.width!==wp||canvas.height!==hp){canvas.width=wp;canvas.height=hp}
@@ -495,9 +589,10 @@ function renderCube(s,visual=visualState(s)){
  });
  EDGES.map(([a,b])=>({a,b,depth:(pts[a][2]+pts[b][2])/2})).sort((a,b)=>a.depth-b.depth).forEach(e=>line(out[e.a],out[e.b],e.depth<0?'rgba(224,236,240,.50)':'rgba(245,250,252,.90)',e.depth<0?1.3:2));
  pts.map((p,i)=>({p,i})).sort((a,b)=>a.p[2]-b.p[2]).forEach(({p,i})=>{c.beginPath();c.fillStyle=i===0?'#ffd28f':'#eef7f8';c.arc(p[0],p[1],i===0?5:3.2,0,Math.PI*2);c.fill();c.strokeStyle='#14242a';c.lineWidth=1;c.stroke()});
+ drawCycleBursts(c,proj,sec);
  const p=pts[0];c.fillStyle='#ffd28f';c.font='12px ui-monospace,monospace';c.textAlign='left';c.fillText('v₀',p[0]+8,p[1]-9)
 }
-function render(force=false){if(!song)return;const t=timeNow(),s=stateAt(t),visual=visualState(s,t);renderUI(s,t,force);renderInterpolation(s,visual);renderCube(s,visual)}
+function render(force=false){if(!song)return;const t=timeNow(),s=stateAt(t),visual=visualState(s,t);renderUI(s,t,force);renderInterpolation(s,visual);renderCube(s,visual,t)}
 function inspect(n){halt();const s=stateAt(cursor);manual=Math.max(0,Math.min(s.order,n));manualT=1;render(true)}
 // The public source contains preset names and import code only, never the songs.
 function validatePreloadPack(pack){
@@ -587,12 +682,13 @@ function jumpMeter(direction){
 $('prevMeter').onclick=()=>jumpMeter(-1);$('nextMeter').onclick=()=>jumpMeter(1);
 $('transition').oninput=()=>render(true);
 $('interpolationT').oninput=e=>{const t=Number(e.target.value);halt();const s=stateAt(cursor);manual=s.k;manualT=Math.max(0,Math.min(1,t));render(true)};
+$('cycleBurst').onchange=()=>{burstSince=timeNow();burstTail=null;render(true)};
 $('ghost').onchange=()=>render(true);$('grid').onchange=()=>render(true);$('resetView').onclick=()=>{viewYaw=-.60;viewPitch=.34;render(true)};
 $('minus').onclick=()=>inspect(stateAt(timeNow()).k-1);$('plus').onclick=()=>{const s=stateAt(timeNow()),n=s.k>=s.order?0:s.k+1;inspect(n)};$('resetCycle').onclick=()=>inspect(0);$('exponent').oninput=e=>inspect(Number(e.target.value));
 for(const id of ['chords','bars'])$(id).onclick=e=>{const b=e.target.closest('button[data-tick]');if(b)jumpTick(Number(b.dataset.tick))};
 const cv=$('cube');cv.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(!pointer)return;viewYaw+=(e.clientX-pointer.x)*.009;viewPitch=Math.max(-1.2,Math.min(1.2,viewPitch+(e.clientY-pointer.y)*.008));pointer={x:e.clientX,y:e.clientY};render()});for(const name of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(name,()=>pointer=null);
 window.addEventListener('resize',()=>render(true));window.addEventListener('pagehide',halt);
 loadSong(mixedMeterDemo(),'Original mixed-meter demo');restorePreloads();
-function loop(){if(playing)render();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function loop(){if(playing||burstTail){if(burstTail&&(Date.now()-burstTail.at)/1000>BURST_SECONDS){burstTail=null;render(true)}else render()}requestAnimationFrame(loop)}requestAnimationFrame(loop);
 </script>
 </body></html>
