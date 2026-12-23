@@ -18,7 +18,7 @@ button.primary{background:var(--teal);color:#0e2423;font-weight:750;border-color
 .file-actions{display:flex;gap:7px;flex-shrink:0;flex-wrap:wrap}.file-actions button{min-height:36px;padding:7px 12px}.info{display:flex;flex-wrap:wrap;gap:7px 16px;align-items:center}.warn{color:var(--red);font-size:12px;margin:5px 0;white-space:pre-wrap}
 .transport{display:flex;align-items:center;gap:9px;margin-top:12px;flex-wrap:wrap}.transport button:not(.primary){padding:9px 13px} #seek{flex:1;min-width:100px} .time{font:12px ui-monospace,monospace;white-space:nowrap;min-width:100px;text-align:right}
 .controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end;border-top:1px solid var(--line);padding-top:13px;margin-top:13px}
-.control{display:flex;flex-direction:column;gap:5px;flex:1;min-width:130px}.control select,.control input[type=number]{width:100%}.control.small{flex:.55;min-width:100px}.control input[type=range]{height:40px;margin:0}.control .check{display:flex;align-items:center;gap:6px;min-height:40px;font-size:13px}.checkbox{accent-color:var(--teal)}
+.control{display:flex;flex-direction:column;gap:5px;flex:1;min-width:130px}.control[hidden]{display:none}.control select,.control input[type=number]{width:100%}.control.small{flex:.55;min-width:100px}.control input[type=range]{height:40px;margin:0}.control .check{display:flex;align-items:center;gap:6px;min-height:40px;font-size:13px}.checkbox{accent-color:var(--teal)}
 .board{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(340px,1fr);gap:14px;margin-top:14px}.topline{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.monotext{font:12px ui-monospace,monospace;color:var(--teal)}
 .canvas-wrap{position:relative;border-radius:8px;overflow:hidden;background:#0e171d;margin-top:12px;min-height:340px}#cube{display:block;width:100%;height:clamp(340px,43vw,525px);touch-action:none;cursor:grab}#cube:active{cursor:grabbing}
 .canvas-tag{position:absolute;top:12px;left:12px;font:11px ui-monospace,monospace;color:#a4b8be;pointer-events:none;background:#0e171dd9;border-radius:4px;padding:4px 6px}
@@ -71,8 +71,8 @@ details{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:1
 <div class="controls" style="border-top:0;margin-top:0;padding-top:12px">
 <div class="control"><label for="mode" class="label">Matrix construction</label><select id="mode"><option value="meter" selected>Meter-aware matrix cycles</option><option value="bar">Progression product / measure</option><option value="chord">Chord / beat</option><option value="selected">Selected beat / measure</option></select></div>
 <div class="control"><label for="sample" class="label">Chord collection</label><select id="sample"><option value="whole">Whole beat (arpeggios)</option><option value="onset">Beat-onset sonority</option></select></div>
-<div class="control"><label for="rate" class="label">Transformation timing</label><select id="rate"><option value="1">Once per beat</option><option value="0.5">Once per 2 beats</option><option value="measure">On downbeat only</option><option value="2">Twice per beat</option><option value="4">4 times per beat</option><option value="full">Full cycle / window</option></select></div>
-<div class="control small"><label class="label" for="beatChoice">Selected beat</label><select id="beatChoice" disabled></select></div>
+<div class="control" id="legacyRateControl"><label for="rate" class="label">Transformation timing</label><select id="rate"><option value="1">Once per beat</option><option value="0.5">Once per 2 beats</option><option value="measure">On downbeat only</option><option value="2">Twice per beat</option><option value="4">4 times per beat</option><option value="full">Full cycle / window</option></select></div>
+<div class="control small" id="legacyBeatControl"><label class="label" for="beatChoice">Selected beat</label><select id="beatChoice" disabled></select></div>
 </div>
 <div id="meterControls" class="meter-controls">
 <div class="meter-settings">
@@ -342,10 +342,10 @@ function renderUI(s,t,force){
  const count=s.bar.beats.length, select=$('beatChoice');if(select.options.length!==count){const old=Number(select.value)||1;select.innerHTML=Array.from({length:count},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join('');select.value=Math.min(count,old)}
  select.disabled=s.mode!=='selected';
  const isMeter=s.mode==='meter';
- $('meterControls').hidden=!isMeter;$('meterSequence').hidden=!isMeter;$('rate').disabled=isMeter;
+ $('meterControls').hidden=!isMeter;$('meterSequence').hidden=!isMeter;$('rate').disabled=isMeter;$('legacyRateControl').hidden=isMeter;$('legacyBeatControl').hidden=s.mode!=='selected';
  if(isMeter){
   const meterKey=s.bar.num+'/'+s.bar.den;
-  if(patternMeter!==meterKey){patternMeter=meterKey;$('patternMeter').textContent=meterKey;$('pattern').value=customGrouping[meterKey]?.join('+')||'';$('patternStatus').textContent=customGrouping[meterKey]?'Custom grouping active.':''}
+  if(patternMeter!==meterKey){patternMeter=meterKey;$('patternMeter').textContent=meterKey;$('pattern').value=customGrouping[meterKey]?.join('+')||'';$('pattern').placeholder=groupSizes(s.bar.num,s.bar.den,'accent').join('+');$('patternStatus').textContent=customGrouping[meterKey]?'Custom grouping active.':''}
  }
  const key=[s.bar.index,s.bi,s.mode,s.sample,s.chosen,s.k,s.m.join(','),isMeter?meterPlanKey:''].join('|');
  if(force||key!==lastKey){
