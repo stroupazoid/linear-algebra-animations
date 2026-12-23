@@ -63,8 +63,8 @@ details{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:1
 <div class="topline"><h2>Cube in modular 3-space</h2><span class="monotext" id="measure">Measure 1 · Beat 1</span></div>
 <div class="canvas-wrap"><canvas id="cube" aria-label="Three dimensional modular lattice with transformed cube"></canvas><div class="canvas-tag" id="xyz">v₀ = (2, 2, 2)</div></div>
 <div class="legend"><span><i class="key"></i>Transformed cube</span><span><i class="key ghost"></i>Original cube</span><span><i class="key vertex"></i>Tracked vertex</span></div>
-<div class="viewrow"><label>Camera rotation <select id="camera"><option value="8">1 turn / 8 beats</option><option value="16" selected>1 turn / 16 beats</option><option value="32">1 turn / 32 beats</option><option value="0">Off</option></select></label><label><input id="ghost" type="checkbox" class="checkbox" checked> Original cube</label><label><input id="grid" type="checkbox" class="checkbox" checked> Lattice grid</label><button id="resetView" style="min-height:34px;padding:5px 8px;font-size:12px">Reset view</button></div>
-<p class="muted" style="margin-top:8px">Drag to orbit the view. Matrices act on the cube’s vertices; only the camera makes a rigid rotation.</p>
+<div class="viewrow"><label><input id="ghost" type="checkbox" class="checkbox" checked> Original cube</label><label><input id="grid" type="checkbox" class="checkbox" checked> Lattice grid</label><button id="resetView" style="min-height:34px;padding:5px 8px;font-size:12px">Reset view</button></div>
+<p class="muted" style="margin-top:8px">Drag the cube with your mouse or finger to change the viewing angle. The camera stays still during playback.</p>
 </section>
 <section class="panel">
 <div class="topline"><h2>Harmonic transformations</h2><span class="monotext" id="meter">4/4</span></div>
@@ -96,7 +96,7 @@ details{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:1
 <p>Choose pitch classes <code>C=0, C♯=1, …, B=11</code>. For each pitch class p, use <code>E(p) = [p 0 1; 1 0 0; 0 1 0]</code>. This has determinant 1 in ℤ₁₂. Multiply the generators in ascending pitch-class order: <code>A = E(pₘ)…E(p₁)</code>. Octaves and note doublings do not alter the chord matrix; a silent beat gives I. All octaves and doublings remain in the audio.</p>
 <p><strong>Meter-aware matrix cycles.</strong> The numerator counts notated pulses, and the denominator specifies their duration. In accent-group mode, adjacent pulses form a group (e.g. 7/8 = 2+2+3); a group matrix is the ordered product of the chord matrices for its pulses. Set a custom grouping for each meter to match the rhythm you hear. If <code>Gⱼ</code> is the jth group matrix, cumulative mode applies <code>Gⱼ … G₁</code> and carries the result forward to the next measure. Closed mode replaces the last group matrix with <code>(Gₙ₋₁ … G₁)⁻¹</code>, so the whole measure's product is I. The last group still plays all its original notes. Closure is shown at the start of that final pulse/group and held until the next measure. A single-step closed measure is necessarily I. The number of scheduled steps is not necessarily the least period of the cube.</p>
 <p>In the original power-based modes only: beat-onset sonority includes very near attacks and notes that sustain at least 1/8 beat beyond the boundary; whole-beat mode collects all pitched notes overlapping that metrical beat, including broken chords and passing notes. This is a computational chord extraction, not a music-theoretical chord label. In a measure with n beats, <code>P=Aₙ…A₁</code>. The earliest beat’s matrix acts first. For each new harmonic window its local cycle resets to the starting cube. The beat-locked rates apply the first power immediately, then advance at the chosen cadence. “Full cycle” shows every exponent from 0 through the matrix order within the selected harmonic window, so a high-order matrix can move quickly. “On downbeat only” applies once per measure; in chord mode, non-downbeats show the starting cube.</p>
-<p>The cube consists of eight labeled vertices at the corners of [2,7]³. Each transformed vertex is <code>Pv mod 12</code> where P is the accumulated matrix (or Mᵏ in power mode), displayed as a representative in the range 0–11. Edges connect these representatives, so they can wrap, skew, or appear to intersect; this is not generally a Euclidean cube after transformation. The edge length 5 is a unit modulo 12, so the complete labeled cube returns precisely when the entire matrix does. A single vertex may return earlier. The camera independently turns in time with the musical beat.</p>
+<p>The cube consists of eight labeled vertices at the corners of [2,7]³. Each transformed vertex is <code>Pv mod 12</code> where P is the accumulated matrix (or Mᵏ in power mode), displayed as a representative in the range 0–11. Edges connect these representatives, so they can wrap, skew, or appear to intersect; this is not generally a Euclidean cube after transformation. The edge length 5 is a unit modulo 12, so the complete labeled cube returns precisely when the entire matrix does. A single vertex may return earlier. The camera remains fixed unless you drag the view; only the matrix transformations are driven by musical timing.</p>
 <p>All matrices lie in SL₃(ℤ₁₂). Their orders are computed by dividing the group order <code>2¹⁵·3⁴·7·13</code> by prime factors and testing matrix powers. The Chinese remainder theorem decomposes the group over ℤ₃ and ℤ₄. The vertex period is computed by the same divisor method on the matrix's order.</p>
 <p>MIDI formats 0 and 1 with metrical (PPQ) timing are supported. The denominator of the MIDI time signature determines the metrical beat; for example 6/8 is counted as six eighth-note beats, not two dotted-quarter beats. The fixed-tempo option ignores the MIDI tempo map; the alternative follows it. Pitched note events are played with equal gain using the selected chip waveform. Source note-on/off timings are retained; controller data (including sustain pedal), original instrument timbres, pitch bends and velocity dynamics are not reproduced. Channel 10 percussion is approximated by short chip-style drum sounds and excluded from harmony analysis. Large files are limited to 10 MB, 60,000 note events, 20,000 metrical beats and 30 minutes at the selected tempo. No data from the loaded file leaves the browser.</p>
 </details>
@@ -267,7 +267,7 @@ function currentMeterPlan(sample){
 }
 let song,analysis,timing,noteTimes=[],duration=0,songName='',manual=null,lastKey='',lastBarKey='',lastCurrentBar=0,tempoSettings={mode:'fixed',bpm:96};
 let ac=null,master=null,pulse=null,noise=null,live=new Set(),timer=null,playing=false,cursor=0,anchorCtx=0,anchorSong=0,noteCursor=0,gainPerNote=.06,starting=false;
-let viewYaw=-.60,viewPitch=.34,viewOffset=0,pointer=null,lastCameraBeat=0;
+let viewYaw=-.60,viewPitch=.34,pointer=null;
 function timeNow(){return playing?Math.min(duration,Math.max(anchorSong,anchorSong+(ac.currentTime-anchorCtx))):cursor}
 function stopNodes(){for(const item of live){try{item.source.stop()}catch(e){}try{item.source.disconnect();item.gain.disconnect()}catch(e){}}live.clear()}
 function halt(){if(playing)cursor=timeNow();playing=false;if(timer!==null){clearInterval(timer);timer=null}stopNodes();$('play').textContent='▶ Play'}
@@ -302,7 +302,7 @@ function prepareTiming(preserveTick=0){const bpm=Math.max(20,Math.min(300,Number
 function loadSong(s,name){
  const a=makeBeats(s), initial=Math.round(makeTiming(s,'original',96).currBpm(0));const fixed=Math.max(20,Math.min(300,initial));
  const tm=makeTiming(s,'fixed',fixed);if(tm.toSec(a.end)>1800)throw Error('MIDI exceeds 30 minutes at its initial tempo.');
- halt();song=s;analysis=a;songName=name;cache.clear();meterPlan=null;meterPlanKey='';patternMeter='';$('tempo').value=makeTiming(s,'original',fixed).toSec(a.end)<=1800?'original':'fixed';$('bpm').value=fixed;$('bpm').disabled=$('tempo').value==='original';prepareTiming(0);manual=0;lastKey='';lastBarKey='';viewYaw=-.60;viewPitch=.34;viewOffset=0;
+ halt();song=s;analysis=a;songName=name;cache.clear();meterPlan=null;meterPlanKey='';patternMeter='';$('tempo').value=makeTiming(s,'original',fixed).toSec(a.end)<=1800?'original':'fixed';$('bpm').value=fixed;$('bpm').disabled=$('tempo').value==='original';prepareTiming(0);manual=0;lastKey='';lastBarKey='';viewYaw=-.60;viewPitch=.34;
  $('filename').textContent=name;const drums=s.notes.filter(n=>n.ch===9).length;
  $('filemeta').textContent=s.notes.length.toLocaleString()+' note events · '+s.trackCount+' track'+(s.trackCount===1?'':'s')+' · '+a.bars.length+' measures'+(drums?' · '+drums+' drum events':'')+' · local playback';
  $('error').textContent=s.unclosed?s.unclosed+' unclosed note(s) ended at their track boundary.':'';render(true)
@@ -400,8 +400,7 @@ function renderCube(s){
  if(!r.width||!r.height)return;
  const W=r.width,H=r.height,wp=Math.round(W*dpr),hp=Math.round(H*dpr);if(canvas.width!==wp||canvas.height!==hp){canvas.width=wp;canvas.height=hp}
  const c=canvas.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#0e171d';c.fillRect(0,0,W,H);
- const cam=Number($('camera').value),turn=cam?2*Math.PI*s.q/cam:0;lastCameraBeat=turn;
- const yaw=viewYaw+viewOffset+turn,pitch=viewPitch,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),scale=Math.min(W,H)/20.2;
+ const yaw=viewYaw,pitch=viewPitch,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),scale=Math.min(W,H)/20.2;
  function proj(v){const x=v[0]-5.5,y=v[1]-5.5,z=v[2]-5.5,xx=x*cy+z*sy,zz=-x*sy+z*cy,yy=y*cp-zz*sp,depth=y*sp+zz*cp;return [W*.5+xx*scale,H*.49-yy*scale,depth]}
  function line(a,b,color,width=1,dash=[]){const p=proj(a),q=proj(b);c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();c.setLineDash([])}
  const box=Array.from({length:8},(_,i)=>[11*(i&1),11*((i>>1)&1),11*((i>>2)&1)]);
@@ -442,10 +441,10 @@ function jumpMeter(direction){
  if(target!==undefined)jumpTick(analysis.bars[target].start);
 }
 $('prevMeter').onclick=()=>jumpMeter(-1);$('nextMeter').onclick=()=>jumpMeter(1);
-$('camera').onchange=()=>render(true);$('ghost').onchange=()=>render(true);$('grid').onchange=()=>render(true);$('resetView').onclick=()=>{viewYaw=-.60;viewPitch=.34;viewOffset=0;render(true)};
+$('ghost').onchange=()=>render(true);$('grid').onchange=()=>render(true);$('resetView').onclick=()=>{viewYaw=-.60;viewPitch=.34;render(true)};
 $('minus').onclick=()=>inspect(stateAt(timeNow()).k-1);$('plus').onclick=()=>{const s=stateAt(timeNow()),n=s.k>=s.order?0:s.k+1;inspect(n)};$('resetCycle').onclick=()=>inspect(0);$('exponent').oninput=e=>inspect(Number(e.target.value));
 for(const id of ['chords','bars'])$(id).onclick=e=>{const b=e.target.closest('button[data-tick]');if(b)jumpTick(Number(b.dataset.tick))};
-const cv=$('cube');cv.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(!pointer)return;viewOffset+=(e.clientX-pointer.x)*.009;viewPitch=Math.max(-1.2,Math.min(1.2,viewPitch+(e.clientY-pointer.y)*.008));pointer={x:e.clientX,y:e.clientY};render()});for(const name of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(name,()=>pointer=null);
+const cv=$('cube');cv.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(!pointer)return;viewYaw+=(e.clientX-pointer.x)*.009;viewPitch=Math.max(-1.2,Math.min(1.2,viewPitch+(e.clientY-pointer.y)*.008));pointer={x:e.clientX,y:e.clientY};render()});for(const name of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(name,()=>pointer=null);
 window.addEventListener('resize',()=>render(true));window.addEventListener('pagehide',halt);
 loadSong(mixedMeterDemo(),'Original mixed-meter demo');
 function loop(){if(playing)render();requestAnimationFrame(loop)}requestAnimationFrame(loop);
