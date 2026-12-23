@@ -23,7 +23,7 @@ button.primary{background:var(--teal);color:#0e2423;font-weight:750;border-color
 .canvas-wrap{position:relative;border-radius:8px;overflow:hidden;background:#0e171d;margin-top:12px;min-height:340px}#cube{display:block;width:100%;height:clamp(340px,43vw,525px);touch-action:none;cursor:grab}#cube:active{cursor:grabbing}
 .canvas-tag{position:absolute;top:12px;left:12px;font:11px ui-monospace,monospace;color:#a4b8be;pointer-events:none;background:#0e171dd9;border-radius:4px;padding:4px 6px}
 .legend{display:flex;flex-wrap:wrap;gap:9px 15px;color:var(--muted);font-size:12px;margin-top:10px}.key{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:5px;background:var(--teal)}.key.ghost{background:#6e8291}.key.vertex{background:var(--amber);width:7px;height:7px;transform:rotate(45deg)}
-.viewrow{display:flex;flex-wrap:wrap;gap:9px 14px;align-items:center;border-top:1px solid var(--line);margin-top:12px;padding-top:11px}.viewrow label{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}.viewrow select{padding:5px 8px;min-height:34px;font-size:12px}
+.viewrow{display:flex;flex-wrap:wrap;gap:9px 14px;align-items:center;border-top:1px solid var(--line);margin-top:12px;padding-top:11px}.interpolation-panel{border-top:1px solid var(--line);padding-top:13px;margin-top:13px}.interpolation-panel .interp-row{display:grid;grid-template-columns:minmax(140px,1fr) minmax(100px,1fr) 66px;gap:9px;align-items:center;margin:9px 0}.interpolation-panel .interp-row input{width:100%;margin:0}.interpolation-panel output{font:600 13px ui-monospace,monospace;color:var(--teal);text-align:right}.interpolation-panel .formula{font-size:12px;line-height:1.6}.interp-help{font-size:12px;color:var(--muted);margin-top:5px}@media(max-width:500px){.interpolation-panel .interp-row{grid-template-columns:minmax(105px,1fr) minmax(70px,1fr) 52px;gap:5px}.interpolation-panel .interp-row .label{font-size:10px}}.viewrow label{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}.viewrow select{padding:5px 8px;min-height:34px;font-size:12px}
 .matrices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:13px 0}.matrix-box{border:1px solid var(--line);border-radius:8px;background:#10191e;padding:10px 8px;text-align:center;min-width:0}
 .matrix{display:inline-grid;grid-template-columns:repeat(3,minmax(18px,1fr));gap:4px 8px;position:relative;margin:12px 0 7px;padding:4px 10px;color:var(--teal);font:600 clamp(17px,2.4vw,27px)/1.1 ui-monospace,monospace;min-width:104px}
 .matrix:before,.matrix:after{content:"";position:absolute;top:0;bottom:0;width:5px;border-top:1.5px solid currentColor;border-bottom:1.5px solid currentColor}.matrix:before{left:0;border-left:1.5px solid currentColor}.matrix:after{right:0;border-right:1.5px solid currentColor}.matrix.power{color:var(--amber)}
@@ -65,6 +65,13 @@ details{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:1
 <div class="legend"><span><i class="key"></i>Transformed cube</span><span><i class="key ghost"></i>Original cube</span><span><i class="key vertex"></i>Tracked vertex</span></div>
 <div class="viewrow"><label><input id="ghost" type="checkbox" class="checkbox" checked> Original cube</label><label><input id="grid" type="checkbox" class="checkbox" checked> Lattice grid</label><button id="resetView" style="min-height:34px;padding:5px 8px;font-size:12px">Reset view</button></div>
 <p class="muted" style="margin-top:8px">Drag the cube with your mouse or finger to change the viewing angle. The camera stays still during playback.</p>
+<div class="interpolation-panel">
+<div class="topline"><h2>Continuous interpolation</h2><span id="interpPhase" class="monotext">Exact endpoint</span></div>
+<div class="interp-row"><label class="label" for="transition">Transition length</label><input type="range" id="transition" min="0" max="100" step="5" value="100"><output id="transitionValue" for="transition">100%</output></div>
+<div class="interp-row"><label class="label" for="interpolationT">Parameter t</label><input type="range" id="interpolationT" min="0" max="1" step=".01" value="1" aria-describedby="interpHelp"><output id="parameterValue" for="interpolationT">1.00</output></div>
+<div class="formula">v(t) = (1 − t)v₀ + tv₁, &nbsp; 0 ≤ t ≤ 1</div>
+<p id="interpHelp" class="interp-help">100% spans the whole rhythmic interval; 0% restores instantaneous changes. Drag t to pause and inspect a step. Matrices show the exact endpoints.</p>
+</div>
 </section>
 <section class="panel">
 <div class="topline"><h2>Harmonic transformations</h2><span class="monotext" id="meter">4/4</span></div>
@@ -87,16 +94,17 @@ details{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:1
 <div class="matrices"><div class="matrix-box"><div class="label" id="matrixLabel">Progression product P</div><div class="matrix" id="matrix"></div><div class="formula" id="definition"></div></div><div class="matrix-box"><div class="label" id="powerLabel">Power Pᵏ</div><div class="matrix power" id="power"></div><div class="formula" id="powerK">k = 0</div></div></div>
 <div class="metrics"><div class="metric"><strong id="order">—</strong><span class="label" id="orderLabel">Matrix order</span></div><div class="metric"><strong id="orbit">—</strong><span class="label" id="orbitLabel">Vertex period</span></div><div class="metric"><strong>1</strong><span class="label">Det mod 12</span></div></div>
 <div class="cyclerow"><span class="label">Cycle progress</span><span id="cycleText" class="monotext">0 / 1</span></div><div class="cyclebar"><div id="cycleFill" class="cyclefill"></div></div>
-<div class="step-controls"><button id="minus">− Step</button><button id="plus">+ Step</button><button id="resetCycle">Reset</button><input id="exponent" aria-label="Inspect matrix step" type="range" min="0" max="1" step="1" value="0"></div><p id="cycleHint" class="muted">Step or scrub the exponent to pause the music and inspect its cycle.</p>
+<div class="step-controls"><button id="minus">− Step</button><button id="plus">+ Step</button><button id="resetCycle">Reset</button><input id="exponent" aria-label="Inspect matrix step" type="range" min="0" max="1" step="1" value="0"></div><p id="cycleHint" class="muted">Step or scrub to inspect the exact modular matrices, then drag t to interpolate.</p>
 <div class="chord-title"><h2>Beat chords</h2><span class="monotext" id="chordType">Pitch classes</span></div><div id="chords" class="chords"></div><p class="muted" id="chordNote"></p>
 </section>
 </div>
 <section class="panel progression"><div class="topline"><h2>Measure navigator</h2><div class="meter-nav"><button id="prevMeter" title="Jump to the previous meter section">‹ Meter</button><button id="nextMeter" title="Jump to the next time-signature change">Meter ›</button><span class="monotext" id="barCount"></span></div></div><div class="barstrip" id="bars"></div><p class="muted" id="barHint" style="margin-top:8px">Select a measure to jump there.</p></section>
 <details><summary>Mathematics and MIDI interpretation</summary>
 <p>Choose pitch classes <code>C=0, C♯=1, …, B=11</code>. For each pitch class p, use <code>E(p) = [p 0 1; 1 0 0; 0 1 0]</code>. This has determinant 1 in ℤ₁₂. Multiply the generators in ascending pitch-class order: <code>A = E(pₘ)…E(p₁)</code>. Octaves and note doublings do not alter the chord matrix; a silent beat gives I. All octaves and doublings remain in the audio.</p>
-<p><strong>Meter-aware matrix cycles.</strong> The numerator counts notated pulses, and the denominator specifies their duration. In accent-group mode, adjacent pulses form a group (e.g. 7/8 = 2+2+3); a group matrix is the ordered product of the chord matrices for its pulses. Set a custom grouping for each meter to match the rhythm you hear. If <code>Gⱼ</code> is the jth group matrix, cumulative mode applies <code>Gⱼ … G₁</code> and carries the result forward to the next measure. Closed mode replaces the last group matrix with <code>(Gₙ₋₁ … G₁)⁻¹</code>, so the whole measure's product is I. The last group still plays all its original notes. Closure is shown at the start of that final pulse/group and held until the next measure. A single-step closed measure is necessarily I. The number of scheduled steps is not necessarily the least period of the cube.</p>
+<p><strong>Meter-aware matrix cycles.</strong> The numerator counts notated pulses, and the denominator specifies their duration. In accent-group mode, adjacent pulses form a group (e.g. 7/8 = 2+2+3); a group matrix is the ordered product of the chord matrices for its pulses. Set a custom grouping for each meter to match the rhythm you hear. If <code>Gⱼ</code> is the jth group matrix, cumulative mode applies <code>Gⱼ … G₁</code> and carries the result forward to the next measure. Closed mode replaces the last group matrix with <code>(Gₙ₋₁ … G₁)⁻¹</code>, so the whole measure's product is I. The last group still plays all its original notes. Closure is the exact target of the final pulse/group. With interpolation, the cube reaches it by the end of that group; at 0% it arrives immediately. A single-step closed measure is necessarily I. The number of scheduled steps is not necessarily the least period of the cube.</p>
 <p>In the original power-based modes only: beat-onset sonority includes very near attacks and notes that sustain at least 1/8 beat beyond the boundary; whole-beat mode collects all pitched notes overlapping that metrical beat, including broken chords and passing notes. This is a computational chord extraction, not a music-theoretical chord label. In a measure with n beats, <code>P=Aₙ…A₁</code>. The earliest beat’s matrix acts first. For each new harmonic window its local cycle resets to the starting cube. The beat-locked rates apply the first power immediately, then advance at the chosen cadence. “Full cycle” shows every exponent from 0 through the matrix order within the selected harmonic window, so a high-order matrix can move quickly. “On downbeat only” applies once per measure; in chord mode, non-downbeats show the starting cube.</p>
 <p>The cube consists of eight labeled vertices at the corners of [2,7]³. Each transformed vertex is <code>Pv mod 12</code> where P is the accumulated matrix (or Mᵏ in power mode), displayed as a representative in the range 0–11. Edges connect these representatives, so they can wrap, skew, or appear to intersect; this is not generally a Euclidean cube after transformation. The edge length 5 is a unit modulo 12, so the complete labeled cube returns precisely when the entire matrix does. A single vertex may return earlier. The camera remains fixed unless you drag the view; only the matrix transformations are driven by musical timing.</p>
+<p><strong>Interpolation.</strong> The exact modular endpoints are <code>v₀ = P₀v mod 12</code> and <code>v₁ = P₁v mod 12</code>, represented by coordinates in [0,11]. During each rhythmic interval the displayed point is <code>v(t) = (1 − t)v₀ + tv₁</code>, with <code>0 ≤ t ≤ 1</code>. At 100% the linear transition occupies the whole interval; shorter settings arrive sooner and hold the endpoint. Intermediate coordinates are in ℝ³, not ℤ₁₂³. Thus matrix products, modular cycles and MIDI timing do not change. Manual t inspection pauses the music, and each step button selects an exact endpoint.</p>
 <p>All matrices lie in SL₃(ℤ₁₂). Their orders are computed by dividing the group order <code>2¹⁵·3⁴·7·13</code> by prime factors and testing matrix powers. The Chinese remainder theorem decomposes the group over ℤ₃ and ℤ₄. The vertex period is computed by the same divisor method on the matrix's order.</p>
 <p>MIDI formats 0 and 1 with metrical (PPQ) timing are supported. The denominator of the MIDI time signature determines the metrical beat; for example 6/8 is counted as six eighth-note beats, not two dotted-quarter beats. The fixed-tempo option ignores the MIDI tempo map; the alternative follows it. Pitched note events are played with equal gain using the selected chip waveform. Source note-on/off timings are retained; controller data (including sustain pedal), original instrument timbres, pitch bends and velocity dynamics are not reproduced. Channel 10 percussion is approximated by short chip-style drum sounds and excluded from harmony analysis. Large files are limited to 10 MB, 60,000 note events, 20,000 metrical beats and 30 minutes at the selected tempo. No data from the loaded file leaves the browser.</p>
 </details>
@@ -265,7 +273,7 @@ function currentMeterPlan(sample){
  if(!meterPlan||key!==meterPlanKey){meterPlan=makeMeterPlan(analysis.bars,sample,style,closed,customGrouping);meterPlanKey=key}
  return meterPlan;
 }
-let song,analysis,timing,noteTimes=[],duration=0,songName='',manual=null,lastKey='',lastBarKey='',lastCurrentBar=0,tempoSettings={mode:'fixed',bpm:96};
+let song,analysis,timing,noteTimes=[],duration=0,songName='',manual=null,manualT=1,lastKey='',lastBarKey='',lastCurrentBar=0,tempoSettings={mode:'fixed',bpm:96};
 let ac=null,master=null,pulse=null,noise=null,live=new Set(),timer=null,playing=false,cursor=0,anchorCtx=0,anchorSong=0,noteCursor=0,gainPerNote=.06,starting=false;
 let viewYaw=-.60,viewPitch=.34,pointer=null;
 function timeNow(){return playing?Math.min(duration,Math.max(anchorSong,anchorSong+(ac.currentTime-anchorCtx))):cursor}
@@ -302,7 +310,7 @@ function prepareTiming(preserveTick=0){const bpm=Math.max(20,Math.min(300,Number
 function loadSong(s,name){
  const a=makeBeats(s), initial=Math.round(makeTiming(s,'original',96).currBpm(0));const fixed=Math.max(20,Math.min(300,initial));
  const tm=makeTiming(s,'fixed',fixed);if(tm.toSec(a.end)>1800)throw Error('MIDI exceeds 30 minutes at its initial tempo.');
- halt();song=s;analysis=a;songName=name;cache.clear();meterPlan=null;meterPlanKey='';patternMeter='';$('tempo').value=makeTiming(s,'original',fixed).toSec(a.end)<=1800?'original':'fixed';$('bpm').value=fixed;$('bpm').disabled=$('tempo').value==='original';prepareTiming(0);manual=0;lastKey='';lastBarKey='';viewYaw=-.60;viewPitch=.34;
+ halt();song=s;analysis=a;songName=name;cache.clear();meterPlan=null;meterPlanKey='';patternMeter='';$('tempo').value=makeTiming(s,'original',fixed).toSec(a.end)<=1800?'original':'fixed';$('bpm').value=fixed;$('bpm').disabled=$('tempo').value==='original';prepareTiming(0);manual=0;manualT=1;lastKey='';lastBarKey='';viewYaw=-.60;viewPitch=.34;
  $('filename').textContent=name;const drums=s.notes.filter(n=>n.ch===9).length;
  $('filemeta').textContent=s.notes.length.toLocaleString()+' note events · '+s.trackCount+' track'+(s.trackCount===1?'':'s')+' · '+a.bars.length+' measures'+(drums?' · '+drums+' drum events':'')+' · local playback';
  $('error').textContent=s.unclosed?s.unclosed+' unclosed note(s) ended at their track boundary.':'';render(true)
@@ -313,12 +321,12 @@ function positionAt(t){
  const frac=Math.max(0,Math.min(.999999,(tick-beat.start)/(beat.end-beat.start))), q=bi+frac;
  return {tick,bi,beat,bar,frac,q}
 }
-function stateAt(t){
+function stateAt(t,stepOverride=manual){
  const p=positionAt(t), sample=$('sample').value,mode=$('mode').value,bar=p.bar;
  if(mode==='meter'){
   const plan=currentMeterPlan(sample)[bar.index],order=plan.steps.length;
   const liveStep=plan.steps.findIndex(g=>p.beat.within>=g.first&&p.beat.within<g.first+g.n)+1;
-  const k=manual===null?Math.max(1,liveStep):Math.max(0,Math.min(order,manual));
+  const k=stepOverride===null?Math.max(1,liveStep):Math.max(0,Math.min(order,stepOverride));
   const step=k?plan.steps[k-1]:null;
   return {...p,mode,sample,m:step?.matrix??I,power:plan.absolute[k],localProduct:plan.prefix[k],k,order,chosen:step?.first??-1,plan,step,liveStep};
  }
@@ -331,8 +339,56 @@ function stateAt(t){
  else if(rate==='measure')raw=mode==='chord'?(p.beat.within===0?1:0):1;
  else if(rate==='0.5'&&mode==='chord')raw=p.bi%2===0?1:0;
  else raw=1+Math.floor((p.q-begin)*Number(rate)+1e-7);
- raw=Math.max(0,raw);let k=manual===null?(raw===0?0:(raw%order||order)):Math.max(0,Math.min(order,manual));
- return {...p,m,order,vertex,k,power:pow(m,k),chosen,mode,sample}
+ raw=Math.max(0,raw);let k=stepOverride===null?(raw===0?0:(raw%order||order)):Math.max(0,Math.min(order,stepOverride));
+ let startQ=begin,endQ=begin+span;
+ if(rate==='full'){startQ=begin+raw*span/(order+1);endQ=Math.min(begin+span,begin+(raw+1)*span/(order+1))}
+ else if(rate!=='measure'&&!(rate==='0.5'&&mode==='chord')){
+  startQ=begin+(raw-1)/Number(rate);endQ=Math.min(begin+span,startQ+1/Number(rate));
+ }
+ return {...p,m,order,vertex,k,power:pow(m,k),chosen,mode,sample,begin,raw,startQ,endQ}
+}
+// Translate a fractional pulse index to the MIDI tick grid, preserving partial pulses.
+function tickAtPulse(q){
+ if(q<=0)return analysis.beats[0].start;if(q>=analysis.beats.length)return analysis.end;
+ const i=Math.floor(q),b=analysis.beats[i];return b.start+(q-i)*(b.end-b.start);
+}
+function lerpVertex(v0,v1,t){return t<=0?v0:t>=1?v1:v0.map((x,i)=>(1-t)*x+t*v1[i])}
+function visualState(s,sec=timing.toSec(s.tick)){
+ const manualMode=manual!==null;
+ let from=s.power,startTick=s.tick,endTick=s.tick;
+ if(s.mode==='meter'){
+  if(s.k>0){
+   from=s.plan.absolute[s.k-1];startTick=s.step.start;endTick=s.step.end;
+  }
+ }else if(manualMode){
+  if(s.k>0)from=pow(s.m,s.k-1);
+ }else{
+  startTick=tickAtPulse(s.startQ);endTick=tickAtPulse(s.endQ);
+  // A previous power in the same window, or the last exact target of the preceding window.
+  if(s.startQ>s.begin+1e-8)from=pow(s.m,Math.max(0,s.raw-1));
+  else if(s.startQ>0)from=stateAt(timing.toSec(tickAtPulse(Math.max(0,s.startQ-1e-5))),null).power;
+  else from=I;
+ }
+ const setting=Number($('transition').value),fraction=Number.isFinite(setting)?Math.max(0,Math.min(1,setting/100)):1;
+ const start=timing.toSec(startTick),end=timing.toSec(endTick);
+ let t=manualMode?manualT:(!fraction||end<=start?1:Math.max(0,Math.min(1,(sec-start)/((end-start)*fraction))));
+ // Give the last frame of the song its exact modular endpoint.
+ if(!manualMode&&sec>=duration-1e-8)t=1;
+ if(t>1-1e-9)t=1;if(t<1e-9)t=0;
+ const points=VERTICES.map(v=>lerpVertex(act(from,v),act(s.power,v),t));
+ return {from,to:s.power,t,points,fraction};
+}
+function renderInterpolation(s,visual){
+ const {t,points,fraction}=visual;
+ $('transitionValue').textContent=Math.round(fraction*100)+'%';
+ $('parameterValue').textContent=t.toFixed(2);
+ $('interpolationT').value=t;
+ const moving=t<1&&!eq(visual.from,visual.to);
+ $('interpPhase').textContent=moving?(t===0?'Start endpoint':'Interpolating'):'Exact endpoint';
+ const v=points[0], str=v.map(x=>Math.abs(x-Math.round(x))<1e-8?String(Math.round(x)):x.toFixed(2)).join(', ');
+ $('xyz').textContent=(moving?'v(t)':'v')+' = ('+str+')';
+ const identity=s.mode==='meter'?s.k===s.order&&eq(s.localProduct,I):s.k===s.order;
+ if(identity)$('cycleText').textContent=s.k+' / '+s.order+(moving?' · → Identity':' · Identity');
 }
 function matrixHtml(m){return m.map(x=>'<span>'+x+'</span>').join('')}
 function fmt(s){return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
@@ -395,7 +451,7 @@ function renderUI(s,t,force){
   const changes=analysis.bars.filter(changed);$('prevMeter').disabled=!changes.some(b=>b.index<=s.bar.index)&&s.bar.index===0;$('nextMeter').disabled=!changes.some(b=>b.index>s.bar.index);
  }
 }
-function renderCube(s){
+function renderCube(s,visual=visualState(s)){
  const canvas=$('cube'),r=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
  if(!r.width||!r.height)return;
  const W=r.width,H=r.height,wp=Math.round(W*dpr),hp=Math.round(H*dpr);if(canvas.width!==wp||canvas.height!==hp){canvas.width=wp;canvas.height=hp}
@@ -410,15 +466,15 @@ function renderCube(s){
  c.font='11px ui-monospace,monospace';c.textBaseline='middle';c.textAlign='center';for(const [v,label,color] of [[[12.05,0,0],'x','#e5a5a4'],[[0,12.05,0],'y','#a9e5cd'],[[0,0,12.05],'z','#a7bdf6']]){const p=proj(v);c.fillStyle=color;c.fillText(label,p[0],p[1])}
  if($('grid').checked){const p=proj([0,0,0]);c.fillStyle='#9fadb4';c.fillText('0',p[0]+5,p[1]+12)}
  if($('ghost').checked)for(const [a,b] of EDGES)line(VERTICES[a],VERTICES[b],'#82949f',1.15,[5,5]);
- const out=VERTICES.map(v=>act(s.power,v)),pts=out.map(proj);
+ const out=visual.points,pts=out.map(proj);
  const faceColors=['rgba(76,201,181,.10)','rgba(106,218,206,.13)','rgba(94,163,207,.12)','rgba(93,196,195,.14)','rgba(106,188,222,.11)','rgba(127,222,194,.13)'];
  FACES.map((face,i)=>({face,i,depth:face.reduce((d,j)=>d+pts[j][2],0)/4})).sort((a,b)=>a.depth-b.depth).forEach(f=>{c.fillStyle=faceColors[f.i];c.beginPath();f.face.forEach((j,i)=>i?c.lineTo(pts[j][0],pts[j][1]):c.moveTo(pts[j][0],pts[j][1]));c.closePath();c.fill()});
  EDGES.map(([a,b])=>({a,b,depth:(pts[a][2]+pts[b][2])/2})).sort((a,b)=>a.depth-b.depth).forEach(e=>line(out[e.a],out[e.b],e.depth<0?'#4daca8':'#81e6cd',e.depth<0?1.8:2.5));
  pts.map((p,i)=>({p,i})).sort((a,b)=>a.p[2]-b.p[2]).forEach(({p,i})=>{c.beginPath();c.fillStyle=i===0?'#ffd28f':'#b8f5e7';c.arc(p[0],p[1],i===0?5:3.2,0,Math.PI*2);c.fill();c.strokeStyle='#14242a';c.lineWidth=1;c.stroke()});
  const p=pts[0];c.fillStyle='#ffd28f';c.font='12px ui-monospace,monospace';c.textAlign='left';c.fillText('v₀',p[0]+8,p[1]-9)
 }
-function render(force=false){if(!song)return;const t=timeNow(),s=stateAt(t);renderUI(s,t,force);renderCube(s)}
-function inspect(n){halt();const s=stateAt(cursor);manual=Math.max(0,Math.min(s.order,n));render(true)}
+function render(force=false){if(!song)return;const t=timeNow(),s=stateAt(t),visual=visualState(s,t);renderUI(s,t,force);renderInterpolation(s,visual);renderCube(s,visual)}
+function inspect(n){halt();const s=stateAt(cursor);manual=Math.max(0,Math.min(s.order,n));manualT=1;render(true)}
 async function openMidi(file){if(!file)return;if(file.size>10*1024*1024){$('error').textContent='Choose a MIDI file smaller than 10 MB.';return}try{const s=parseMidi(await file.arrayBuffer());loadSong(s,file.name)}catch(e){$('error').textContent='Cannot load this MIDI: '+e.message}}
 $('load').onclick=()=>$('file').click();$('file').onchange=e=>{openMidi(e.target.files[0]);e.target.value=''};$('demo').onclick=()=>loadSong(demoSong(),'Original 4/4 demo progression');$('mixedDemo').onclick=()=>loadSong(mixedMeterDemo(),'Original mixed-meter demo');
 const dz=$('drop');for(const ev of ['dragenter','dragover'])dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('dragging')});for(const ev of ['dragleave','drop'])dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('dragging')});dz.addEventListener('drop',e=>openMidi(e.dataTransfer.files[0]));
@@ -441,6 +497,8 @@ function jumpMeter(direction){
  if(target!==undefined)jumpTick(analysis.bars[target].start);
 }
 $('prevMeter').onclick=()=>jumpMeter(-1);$('nextMeter').onclick=()=>jumpMeter(1);
+$('transition').oninput=()=>render(true);
+$('interpolationT').oninput=e=>{const t=Number(e.target.value);halt();const s=stateAt(cursor);manual=s.k;manualT=Math.max(0,Math.min(1,t));render(true)};
 $('ghost').onchange=()=>render(true);$('grid').onchange=()=>render(true);$('resetView').onclick=()=>{viewYaw=-.60;viewPitch=.34;render(true)};
 $('minus').onclick=()=>inspect(stateAt(timeNow()).k-1);$('plus').onclick=()=>{const s=stateAt(timeNow()),n=s.k>=s.order?0:s.k+1;inspect(n)};$('resetCycle').onclick=()=>inspect(0);$('exponent').oninput=e=>inspect(Number(e.target.value));
 for(const id of ['chords','bars'])$(id).onclick=e=>{const b=e.target.closest('button[data-tick]');if(b)jumpTick(Number(b.dataset.tick))};
