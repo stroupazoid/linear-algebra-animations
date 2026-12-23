@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
+<title>Sarabande / Chord Matrix Cycles</title>
+<style>
+:root{--bg:#101716;--panel:#182220;--panel2:#202c29;--line:#354440;--text:#f3e8ce;--muted:#a0b2a8;--accent:#f8c777;--green:#8ae3bf;--blue:#8dbdf1;--rose:#e694a3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.4}
+main{max-width:1280px;margin:0 auto;padding:32px 28px 44px}
+header{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;margin-bottom:24px}
+h1{font-size:clamp(34px,5vw,62px);line-height:1.02;letter-spacing:-.055em;margin:6px 0 5px;font-weight:600;color:#f6ecd7}
+.eyebrow{font:600 12px ui-monospace,monospace;color:var(--green);letter-spacing:.12em;text-transform:uppercase}
+.subtitle{margin:0;color:var(--muted);font-size:15px}.spec{color:var(--muted);font:12px ui-monospace,monospace;text-align:right;white-space:nowrap;line-height:1.65}
+.panel{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:17px}
+.transport{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+button,select,input{font:inherit}
+button,select{color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:7px;cursor:pointer;padding:9px 13px;min-height:42px}
+button:hover,select:hover{border-color:var(--green)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+button.primary{background:var(--accent);color:#18201e;font-weight:750;border-color:var(--accent);min-width:108px}
+button.icon{padding:8px 12px}.time{font:13px ui-monospace,monospace;min-width:100px;text-align:right}
+input[type=range]{accent-color:var(--accent);min-width:70px;cursor:pointer}
+.seek{flex:1;min-width:100px}
+.controls{display:flex;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:15px;padding-top:14px;align-items:end}
+.control{min-width:150px;flex:1;display:flex;flex-direction:column;gap:5px}
+.control label,.heading{font-size:11px;font-weight:650;letter-spacing:.075em;text-transform:uppercase;color:var(--muted)}
+.control select{width:100%}.volume{flex:.65;min-width:120px}
+.volume input{height:42px;margin:0}
+.board{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.visual-header,.section-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h2{font-size:18px;font-weight:650;letter-spacing:-.025em;margin:0}
+.live{font:12px ui-monospace,monospace;color:var(--green)}
+#orbit{display:block;width:100%;aspect-ratio:1.04;max-height:500px;margin:7px auto 0;touch-action:manipulation;cursor:crosshair}
+.orbit-legend{color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;margin-top:7px;flex-wrap:wrap}
+.legend-dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--accent);margin-right:5px}
+.seed-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:15px;padding-top:13px;border-top:1px solid var(--line)}
+.seed-control{display:flex;align-items:center;gap:5px;font:13px ui-monospace,monospace;color:var(--muted)}
+.seed-control select{min-height:36px;padding:5px 7px}
+.seed-controls .spacer{flex:1}.step-btn{min-height:36px;padding:6px 11px}
+.matrixpanel{display:flex;flex-direction:column;gap:16px}
+.beat-indicator{display:flex;gap:5px}.beat-indicator span{width:15px;height:5px;border-radius:2px;background:#43554d}.beat-indicator span.now{background:var(--accent)}
+.matrix-flex{display:flex;align-items:stretch;gap:11px}
+.matrix-block{flex:1;min-width:0;background:#111a17;border:1px solid #33443b;border-radius:8px;padding:13px 8px 10px;text-align:center}
+.matrix-block .heading{text-align:left;padding:0 5px}
+.matrix{display:inline-grid;grid-template-columns:repeat(2,minmax(25px,1fr));gap:2px 12px;position:relative;padding:5px 12px;margin:9px 0 4px;font:600 clamp(22px,3.5vw,37px)/1.08 ui-monospace,monospace;color:var(--green);min-width:108px;font-variant-numeric:tabular-nums}
+.matrix:before,.matrix:after{content:"";position:absolute;top:0;bottom:0;width:6px;border-top:2px solid currentColor;border-bottom:2px solid currentColor}.matrix:before{left:0;border-left:2px solid currentColor}.matrix:after{right:0;border-right:2px solid currentColor}
+.matrix.power{color:var(--accent)}
+.matrix.small{font-size:16px;gap:1px 9px;padding:2px 9px;min-width:58px;margin:4px auto}
+.matrix.small:before,.matrix.small:after{width:4px;border-width:1px}
+.note{color:var(--muted);font-size:12px;line-height:1.4;margin:1px 0 0}
+.metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.metric{background:#151e1b;border-radius:7px;border:1px solid var(--line);padding:10px 7px;text-align:center;min-width:0}
+.metric strong{display:block;font:600 20px ui-monospace,monospace;color:var(--accent);margin-bottom:3px}
+.metric .heading{font-size:10px}
+.cycle{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 0;align-items:center}
+.cycle span{min-width:23px;height:25px;display:grid;place-items:center;font:11px ui-monospace,monospace;color:var(--muted);border:1px solid var(--line);border-radius:3px}
+.cycle span.active{border-color:var(--accent);background:var(--accent);color:#131917;font-weight:700}.cycle span.done{background:#334a3f;color:var(--green);border-color:#334a3f}
+.chord-info{border-top:1px solid var(--line);padding-top:13px}
+.chords{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}
+.chord{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:11px 5px 7px;min-width:0;min-height:115px;background:#111a17;border:1px solid var(--line);border-radius:6px;text-align:center}
+.chord.current{border-color:var(--accent);background:#292b20}.chord.chosen{box-shadow:inset 0 -3px var(--green)}.chord .beat-label{font:10px ui-monospace,monospace;color:var(--muted)}.chord .notes{font:600 13px ui-monospace,monospace;color:var(--text);margin:5px 0 0;min-height:20px;white-space:normal}
+.chord .pcs{color:var(--muted);font:10px ui-monospace,monospace;white-space:normal;overflow-wrap:anywhere;margin-bottom:3px}
+.chord-info .note{margin-top:8px}
+.timeline{margin-top:14px}
+#bars{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:3px;margin:11px 0 6px}
+#bars button{min-height:26px;border:1px solid transparent;border-radius:3px;padding:0;background:var(--bar-color);color:#0d1510;font:600 9px ui-monospace,monospace;opacity:.67}
+#bars button:hover{opacity:1;border-color:#fff}#bars button.current{opacity:1;outline:2px solid var(--accent);outline-offset:1px}#bars button.past{opacity:.9}
+.timeline .legend{display:flex;flex-wrap:wrap;gap:10px;font:11px ui-monospace,monospace;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+details{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:#151f1b;color:var(--muted);font-size:13px}
+summary{cursor:pointer;color:var(--text);font-weight:650}details p{margin:10px 0 5px}details a{color:var(--green)}code{font-family:ui-monospace,monospace;color:var(--text)}
+#error{color:var(--rose);font-size:12px}
+@media(max-width:800px){main{padding:19px 12px 28px}.board{grid-template-columns:1fr}header{align-items:start}.spec{display:none}#orbit{max-height:420px}.matrix{font-size:32px}#bars{grid-template-columns:repeat(16,minmax(0,1fr))}}
+@media(max-width:420px){.panel{padding:12px}.control{min-width:130px}.chord .notes{font-size:11px}.chord .pcs{font-size:9px}.matrix-flex{gap:6px}.matrix-block{padding:9px 4px}.transport{gap:6px}.time{min-width:80px;font-size:11px}.metrics .heading{font-size:9px}}
+</style>
+</head>
+<body><main>
+<header><div><div class="eyebrow">Matrix music / 02</div><h1>Sarabande</h1><p class="subtitle">Edvard Grieg · Holberg Suite, Op. 40 · II. Andante</p></div><div class="spec">ℤ₁₂² &nbsp; / &nbsp; 3/4 TIME<br>48 BPM · FIXED NOTE GAIN<br>13 STRING PARTS · 1,584 NOTE EVENTS</div></header>
+<section class="panel" aria-label="Playback and controls">
+<div class="transport">
+<button id="play" class="primary">▶ Play</button>
+<button id="restart" class="icon" title="Restart" aria-label="Restart">↺</button>
+<button id="prev" class="icon" title="Previous measure" aria-label="Previous measure">‹</button>
+<button id="next" class="icon" title="Next measure" aria-label="Next measure">›</button>
+<input id="seek" class="seek" type="range" min="0" max="239.988" step=".01" value="0" aria-label="Playback position">
+<span id="time" class="time">0:00 / 4:00</span>
+</div>
+<div class="controls">
+<div class="control"><label for="mode">Matrix construction</label><select id="mode"><option value="bar">3-beat progression (per measure)</option><option value="chord">Chord at every beat</option><option value="beat1">Beat 1 chord (per measure)</option><option value="beat2">Beat 2 chord (per measure)</option><option value="beat3">Beat 3 chord (per measure)</option></select></div>
+<div class="control"><label for="speed">Cycle step rate</label><select id="speed"><option value="1">Once per beat</option><option value="2">Twice per beat</option><option value="4">Four times per beat</option><option value="0.3333333333333333">Once per measure</option><option value="full">One full cycle per window</option></select></div>
+<div class="control volume"><label for="vol">Volume</label><input id="vol" type="range" min="0" max="1" step=".01" value=".72"></div>
+</div><div id="error" role="status"></div>
+<audio id="audio" preload="auto" src="./sarabande.mp3"></audio>
+</section>
+<div class="board">
+<section class="panel">
+<div class="visual-header"><h2>Orbit on ℤ₁₂²</h2><span id="orbitstatus" class="live">v₀ = (1, 0)</span></div>
+<canvas id="orbit" aria-label="Modular coordinate grid showing the selected vector's cycle under the current matrix"></canvas>
+<div class="orbit-legend"><span><i class="legend-dot"></i> Selected orbit · bright square = current vector</span><span>Click a lattice point to set v₀</span></div>
+<div class="seed-controls"><label class="seed-control">x₀ <select id="seedx" aria-label="Seed x coordinate"></select></label><label class="seed-control">y₀ <select id="seedy" aria-label="Seed y coordinate"></select></label><div class="spacer"></div><button class="step-btn" id="backstep" title="Pause and step backward">− Step</button><button class="step-btn" id="forwardstep" title="Pause and step forward">+ Step</button><button class="step-btn" id="resetcycle" title="Pause and reset selected orbit">Reset</button></div>
+</section>
+<section class="panel matrixpanel">
+<div class="section-top"><div><div class="heading">Active harmonic window</div><h2 id="position">Measure 1 · Beat 1</h2></div><div class="beat-indicator" id="beatindicator"><span></span><span></span><span></span></div></div>
+<div class="matrix-flex"><div class="matrix-block"><div class="heading" id="matrixlabel">Progression product P</div><div class="matrix" id="matrix"></div><p class="note" id="formula">P = A₃ A₂ A₁ mod 12</p></div><div class="matrix-block"><div class="heading" id="powerlabel">Current power Pᵏ</div><div class="matrix power" id="power"></div><p class="note" id="powerdesc">k = 0</p></div></div>
+<div class="metrics"><div class="metric"><strong id="order">—</strong><span class="heading">Matrix order</span></div><div class="metric"><strong id="vectororder">—</strong><span class="heading">Orbit length</span></div><div class="metric"><strong id="det">1</strong><span class="heading">Det mod 12</span></div></div>
+<div><div class="heading">Complete matrix cycle</div><div id="cycle" class="cycle"></div><p class="note" id="cyclehint">The first return to I defines the matrix order.</p></div>
+<div class="chord-info"><div class="section-top"><h2>Chords in this measure</h2><span class="live" id="harmonicnote">0–11 pitch classes</span></div><div id="chords" class="chords"></div><p class="note">Each beat supplies a vertical pitch-class set. Click a chord to seek to that beat.</p></div>
+</section>
+</div>
+<section class="panel timeline"><div class="section-top"><h2>Progression map</h2><span class="live">64 measures · color = order of P</span></div><div id="bars"></div><div class="legend" id="barlegend"></div><p class="note">Select a measure to jump to it. Each measure's color represents the order of A₃A₂A₁, independent of the display mode.</p></section>
+<details><summary>How the chord matrices and cycles are constructed</summary>
+<p>Each quarter-note beat defines a vertical pitch-class set <code>C = {p₁,…,pₘ}</code>, with C=0, C♯=1, …, B=11. Each set includes new attacks within 1/32 of a beat and earlier notes that sustain at least 1/8 beat beyond the boundary. This avoids brief release overlaps. Octave doublings are collapsed only for the math, not for audio. These are beat-sampled sonorities, not a formal harmonic analysis.</p>
+<p>For each sorted pitch class p, define <code>E(p) = [p 11; 1 0]</code>. The chord matrix is <code>A = E(pₘ)…E(p₁)</code>, with all multiplication modulo 12. Its determinant is 1 mod 12, so it is invertible; the same pitch-class set always gives the same matrix, though distinct sets can occasionally share a matrix.</p>
+<p>In progression mode, the matrix for the three beats of a bar is <code>P = A₃A₂A₁</code>. This follows chronological composition: A₁ acts first. The visualizer repeatedly applies P during that measure, then resets the local cycle at the next measure. In chord mode, it applies A instead. The first positive n for which Pⁿ=I (or Aⁿ=I) is the matrix order. Use “One full cycle per window” to fit all powers, including the return to I, inside each harmonic window. The other rates keep cycle steps locked to the musical pulse. The selected vector may return sooner than the entire matrix. Gray/colored lattice points represent other orbits of the same permutation; the highlighted orbit is the cycle of v₀. Wraps occur at the boundary because all coordinates are modulo 12.</p>
+<p>Audio uses the complete string scoring encoded in Reinhold Behringer's <a href="https://classicalmidi.co.uk/grieg.htm" target="_blank" rel="noopener">sequenced Sarabande (1997/1999)</a>, resynthesized with a fixed 48 BPM quarter-note pulse, one pulse-wave timbre and equal gain per note. All 1,584 encoded notes and source tick durations are preserved; MIDI tempo/expression/dynamics data are ignored and a silent leading bar is removed. Attacks and durations are based on the source sequence rather than an independently verified engraved score.</p>
+</details>
+</main>
+<script>
+const DATA={"bpm":48,"noteCount":1584,"beats":[{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":7},{"pc":[0,4,7,9],"m":[10,1,5,9],"order":6,"bass":7},{"pc":[0,4,6,9],"m":[7,1,6,1],"order":12,"bass":6},{"pc":[2,5,7,11],"m":[2,3,1,2],"order":12,"bass":5},{"pc":[0,4,7],"m":[5,9,11,8],"order":6,"bass":4},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":7},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":11},{"pc":[4,9,11],"m":[9,10,11,3],"order":4,"bass":4},{"pc":[0,6,9],"m":[3,7,11,6],"order":12,"bass":9},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":2},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":6},{"pc":[2,6],"m":[11,6,2,11],"order":6,"bass":2},{"pc":[0,2,4,7],"m":[9,1,8,5],"order":12,"bass":4},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":6},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":7},{"pc":[0,2,4,9],"m":[1,11,8,5],"order":4,"bass":9},{"pc":[2,6,11],"m":[11,7,11,6],"order":6,"bass":11},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":9},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":6},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":9},{"pc":[1,4,7],"m":[8,9,3,8],"order":4,"bass":7},{"pc":[2,7,9],"m":[7,10,1,5],"order":4,"bass":2},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":6},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":2},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":7},{"pc":[0,4,7,9],"m":[10,1,5,9],"order":6,"bass":7},{"pc":[0,4,6,9],"m":[7,1,6,1],"order":12,"bass":6},{"pc":[2,5,7,11],"m":[2,3,1,2],"order":12,"bass":5},{"pc":[0,4,7],"m":[5,9,11,8],"order":6,"bass":4},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":7},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":11},{"pc":[4,9,11],"m":[9,10,11,3],"order":4,"bass":4},{"pc":[0,6,9],"m":[3,7,11,6],"order":12,"bass":9},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":2},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":6},{"pc":[2,6],"m":[11,6,2,11],"order":6,"bass":2},{"pc":[0,2,4,7],"m":[9,1,8,5],"order":12,"bass":4},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":6},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":7},{"pc":[0,2,4,9],"m":[1,11,8,5],"order":4,"bass":9},{"pc":[2,6,11],"m":[11,7,11,6],"order":6,"bass":11},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":9},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":6},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":9},{"pc":[1,4,7],"m":[8,9,3,8],"order":4,"bass":7},{"pc":[2,7,9],"m":[7,10,1,5],"order":4,"bass":2},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":6},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":2},{"pc":[2,6,11],"m":[11,7,11,6],"order":6,"bass":2},{"pc":[1,2,6,11],"m":[6,1,5,1],"order":6,"bass":2},{"pc":[4,7,11],"m":[5,8,3,5],"order":12,"bass":4},{"pc":[6,10],"m":[11,2,6,11],"order":6,"bass":6},{"pc":[1,6,10],"m":[1,1,5,6],"order":6,"bass":6},{"pc":[6],"m":[6,11,1,0],"order":4,"bass":6},{"pc":[2,6,11],"m":[11,7,11,6],"order":6,"bass":2},{"pc":[1,2,6,11],"m":[6,1,5,1],"order":6,"bass":1},{"pc":[1,5,11],"m":[7,6,4,7],"order":6,"bass":1},{"pc":[6,10],"m":[11,2,6,11],"order":6,"bass":6},{"pc":[1,6,10],"m":[1,1,5,6],"order":6,"bass":6},{"pc":[6],"m":[6,11,1,0],"order":4,"bass":6},{"pc":[2,6,11],"m":[11,7,11,6],"order":6,"bass":2},{"pc":[2,4,7],"m":[11,9,7,8],"order":6,"bass":4},{"pc":[1,7,10],"m":[11,3,6,5],"order":4,"bass":10},{"pc":[2,6,11],"m":[11,7,11,6],"order":6,"bass":2},{"pc":[2,4,7],"m":[11,9,7,8],"order":6,"bass":4},{"pc":[1,7,10],"m":[11,3,6,5],"order":4,"bass":10},{"pc":[2,6,11],"m":[11,7,11,6],"order":6,"bass":2},{"pc":[2,4,6],"m":[4,1,7,8],"order":4,"bass":4},{"pc":[2,6,11],"m":[11,7,11,6],"order":6,"bass":6},{"pc":[1,10,11],"m":[2,11,9,2],"order":12,"bass":11},{"pc":[2,6,11],"m":[11,7,11,6],"order":6,"bass":6},{"pc":[2,11],"m":[9,1,2,11],"order":12,"bass":11},{"pc":[2,6],"m":[11,6,2,11],"order":6,"bass":6},{"pc":[0,2,9],"m":[3,7,11,10],"order":6,"bass":2},{"pc":[0,2,9],"m":[3,7,11,10],"order":6,"bass":2},{"pc":[0,2,7,9],"m":[10,5,5,11],"order":12,"bass":7},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":2},{"pc":[3,6,7,11],"m":[11,11,8,7],"order":4,"bass":6},{"pc":[3,11],"m":[8,1,3,11],"order":6,"bass":3},{"pc":[6,9,11],"m":[1,10,5,3],"order":12,"bass":11},{"pc":[6,9,11],"m":[1,10,5,3],"order":12,"bass":11},{"pc":[4,6,9,11],"m":[2,11,11,7],"order":12,"bass":4},{"pc":[4,7,11],"m":[5,8,3,5],"order":12,"bass":11},{"pc":[2,5,7],"m":[1,2,9,7],"order":12,"bass":7},{"pc":[0,2,5,7],"m":[2,11,7,3],"order":6,"bass":0},{"pc":[0,4,7],"m":[5,9,11,8],"order":6,"bass":7},{"pc":[2,4,11],"m":[3,5,7,8],"order":3,"bass":4},{"pc":[2,4,9,11],"m":[4,3,1,1],"order":6,"bass":9},{"pc":[0,4,9],"m":[3,1,11,8],"order":3,"bass":4},{"pc":[0,9],"m":[11,3,0,11],"order":4,"bass":9},{"pc":[0,7,11],"m":[1,8,11,5],"order":4,"bass":7},{"pc":[0,6,9],"m":[3,7,11,6],"order":12,"bass":6},{"pc":[1,4,7],"m":[8,9,3,8],"order":4,"bass":4},{"pc":[2,6],"m":[11,6,2,11],"order":6,"bass":2},{"pc":[1,2,4,7],"m":[8,1,3,5],"order":6,"bass":2},{"pc":[0,2,6,9],"m":[7,11,6,1],"order":12,"bass":2},{"pc":[2,5,7,11],"m":[2,3,1,2],"order":12,"bass":7},{"pc":[0,3,7,9],"m":[10,3,5,4],"order":12,"bass":7},{"pc":[0,3,6,7,9],"m":[9,5,7,4],"order":6,"bass":7},{"pc":[2,5,7,11],"m":[2,3,1,2],"order":12,"bass":7},{"pc":[0,4,7],"m":[5,9,11,8],"order":6,"bass":7},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":7},{"pc":[2,4,7,11],"m":[6,7,11,9],"order":12,"bass":4},{"pc":[2,4,9],"m":[1,1,7,8],"order":12,"bass":4},{"pc":[1,6,9],"m":[8,7,5,6],"order":12,"bass":9},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":2},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":6},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":2},{"pc":[0,5,9],"m":[3,4,11,7],"order":12,"bass":9},{"pc":[2,5,7,11],"m":[2,3,1,2],"order":12,"bass":11},{"pc":[0,4,7],"m":[5,9,11,8],"order":6,"bass":0},{"pc":[2,5,7,9],"m":[0,11,1,2],"order":12,"bass":2},{"pc":[4,7,11],"m":[5,8,3,5],"order":12,"bass":4},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":2},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":11},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":2},{"pc":[0,2,6,9],"m":[7,11,6,1],"order":12,"bass":2},{"pc":[0,2,7],"m":[5,11,11,10],"order":12,"bass":7},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":7},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":7},{"pc":[2,6,11],"m":[11,7,11,6],"order":6,"bass":2},{"pc":[1,2,6,11],"m":[6,1,5,1],"order":6,"bass":2},{"pc":[4,7,11],"m":[5,8,3,5],"order":12,"bass":4},{"pc":[6,10],"m":[11,2,6,11],"order":6,"bass":6},{"pc":[1,6,10],"m":[1,1,5,6],"order":6,"bass":6},{"pc":[6],"m":[6,11,1,0],"order":4,"bass":6},{"pc":[2,6,11],"m":[11,7,11,6],"order":6,"bass":2},{"pc":[1,2,6,11],"m":[6,1,5,1],"order":6,"bass":1},{"pc":[1,5,11],"m":[7,6,4,7],"order":6,"bass":1},{"pc":[6,10],"m":[11,2,6,11],"order":6,"bass":6},{"pc":[1,6,10],"m":[1,1,5,6],"order":6,"bass":6},{"pc":[6],"m":[6,11,1,0],"order":4,"bass":6},{"pc":[2,6,11],"m":[11,7,11,6],"order":6,"bass":2},{"pc":[2,4,7],"m":[11,9,7,8],"order":6,"bass":4},{"pc":[1,7,10],"m":[11,3,6,5],"order":4,"bass":10},{"pc":[2,6,11],"m":[11,7,11,6],"order":6,"bass":2},{"pc":[2,4,7],"m":[11,9,7,8],"order":6,"bass":4},{"pc":[1,7,10],"m":[11,3,6,5],"order":4,"bass":10},{"pc":[2,6,11],"m":[11,7,11,6],"order":6,"bass":2},{"pc":[2,4,6],"m":[4,1,7,8],"order":4,"bass":4},{"pc":[2,6,11],"m":[11,7,11,6],"order":6,"bass":6},{"pc":[1,10,11],"m":[2,11,9,2],"order":12,"bass":11},{"pc":[2,6,11],"m":[11,7,11,6],"order":6,"bass":6},{"pc":[2,11],"m":[9,1,2,11],"order":12,"bass":11},{"pc":[2,6],"m":[11,6,2,11],"order":6,"bass":6},{"pc":[0,2,9],"m":[3,7,11,10],"order":6,"bass":2},{"pc":[0,2,9],"m":[3,7,11,10],"order":6,"bass":2},{"pc":[0,2,7,9],"m":[10,5,5,11],"order":12,"bass":7},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":2},{"pc":[3,6,7,11],"m":[11,11,8,7],"order":4,"bass":6},{"pc":[3,11],"m":[8,1,3,11],"order":6,"bass":3},{"pc":[6,9,11],"m":[1,10,5,3],"order":12,"bass":11},{"pc":[6,9,11],"m":[1,10,5,3],"order":12,"bass":11},{"pc":[4,6,9,11],"m":[2,11,11,7],"order":12,"bass":4},{"pc":[4,7,11],"m":[5,8,3,5],"order":12,"bass":11},{"pc":[2,5,7],"m":[1,2,9,7],"order":12,"bass":7},{"pc":[0,2,5,7],"m":[2,11,7,3],"order":6,"bass":0},{"pc":[0,4,7],"m":[5,9,11,8],"order":6,"bass":7},{"pc":[2,4,11],"m":[3,5,7,8],"order":3,"bass":4},{"pc":[2,4,9,11],"m":[4,3,1,1],"order":6,"bass":9},{"pc":[0,4,9],"m":[3,1,11,8],"order":3,"bass":4},{"pc":[0,9],"m":[11,3,0,11],"order":4,"bass":9},{"pc":[0,7,11],"m":[1,8,11,5],"order":4,"bass":7},{"pc":[0,6,9],"m":[3,7,11,6],"order":12,"bass":6},{"pc":[1,4,7],"m":[8,9,3,8],"order":4,"bass":4},{"pc":[2,6],"m":[11,6,2,11],"order":6,"bass":2},{"pc":[1,2,4,7],"m":[8,1,3,5],"order":6,"bass":2},{"pc":[0,2,6,9],"m":[7,11,6,1],"order":12,"bass":2},{"pc":[2,5,7,11],"m":[2,3,1,2],"order":12,"bass":7},{"pc":[0,3,7,9],"m":[10,3,5,4],"order":12,"bass":7},{"pc":[0,3,6,7,9],"m":[9,5,7,4],"order":6,"bass":7},{"pc":[2,5,7,11],"m":[2,3,1,2],"order":12,"bass":7},{"pc":[0,4,7],"m":[5,9,11,8],"order":6,"bass":7},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":7},{"pc":[2,4,7,11],"m":[6,7,11,9],"order":12,"bass":4},{"pc":[2,4,9],"m":[1,1,7,8],"order":12,"bass":4},{"pc":[1,6,9],"m":[8,7,5,6],"order":12,"bass":9},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":2},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":6},{"pc":[2,6,9],"m":[1,7,11,6],"order":6,"bass":2},{"pc":[0,5,9],"m":[3,4,11,7],"order":12,"bass":9},{"pc":[2,5,7,11],"m":[2,3,1,2],"order":12,"bass":11},{"pc":[0,4,7],"m":[5,9,11,8],"order":6,"bass":0},{"pc":[2,5,7,9],"m":[0,11,1,2],"order":12,"bass":2},{"pc":[4,7,11],"m":[5,8,3,5],"order":12,"bass":4},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":2},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":11},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":2},{"pc":[0,2,6,9],"m":[7,11,6,1],"order":12,"bass":2},{"pc":[0,2,7],"m":[5,11,11,10],"order":12,"bass":7},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":7},{"pc":[2,7,11],"m":[9,8,1,5],"order":12,"bass":7}],"bars":[{"m":[7,8,0,7],"order":6},{"m":[3,5,1,2],"order":6},{"m":[3,7,5,4],"order":6},{"m":[0,5,7,9],"order":12},{"m":[9,4,8,1],"order":6},{"m":[0,1,11,6],"order":4},{"m":[9,5,10,7],"order":12},{"m":[7,5,4,3],"order":12},{"m":[7,8,0,7],"order":6},{"m":[3,5,1,2],"order":6},{"m":[3,7,5,4],"order":6},{"m":[0,5,7,9],"order":12},{"m":[9,4,8,1],"order":6},{"m":[0,1,11,6],"order":4},{"m":[9,5,10,7],"order":12},{"m":[7,5,4,3],"order":12},{"m":[1,4,9,1],"order":12},{"m":[11,2,5,1],"order":4},{"m":[11,6,2,11],"order":6},{"m":[11,2,5,1],"order":4},{"m":[11,4,9,11],"order":12},{"m":[11,4,9,11],"order":12},{"m":[8,9,11,8],"order":12},{"m":[1,4,10,5],"order":4},{"m":[0,5,7,9],"order":12},{"m":[3,11,1,8],"order":3},{"m":[0,11,1,9],"order":12},{"m":[4,7,1,11],"order":12},{"m":[9,11,7,6],"order":12},{"m":[11,5,8,7],"order":4},{"m":[1,10,4,5],"order":4},{"m":[11,4,7,7],"order":4},{"m":[1,7,1,8],"order":12},{"m":[3,5,1,2],"order":6},{"m":[2,3,1,2],"order":12},{"m":[5,0,0,5],"order":2},{"m":[0,7,5,7],"order":6},{"m":[4,11,9,10],"order":12},{"m":[9,7,8,9],"order":4},{"m":[9,11,1,4],"order":6},{"m":[1,4,9,1],"order":12},{"m":[11,2,5,1],"order":4},{"m":[11,6,2,11],"order":6},{"m":[11,2,5,1],"order":4},{"m":[11,4,9,11],"order":12},{"m":[11,4,9,11],"order":12},{"m":[8,9,11,8],"order":12},{"m":[1,4,10,5],"order":4},{"m":[0,5,7,9],"order":12},{"m":[3,11,1,8],"order":3},{"m":[0,11,1,9],"order":12},{"m":[4,7,1,11],"order":12},{"m":[9,11,7,6],"order":12},{"m":[11,5,8,7],"order":4},{"m":[1,10,4,5],"order":4},{"m":[11,4,7,7],"order":4},{"m":[1,7,1,8],"order":12},{"m":[3,5,1,2],"order":6},{"m":[2,3,1,2],"order":12},{"m":[5,0,0,5],"order":2},{"m":[0,7,5,7],"order":6},{"m":[4,11,9,10],"order":12},{"m":[9,7,8,9],"order":4},{"m":[9,11,1,4],"order":6}],"duration":239.76408333333333};
+const $=s=>document.getElementById(s), I=[1,0,0,1], mod=n=>((n%12)+12)%12;
+const mul=(a,b)=>[mod(a[0]*b[0]+a[1]*b[2]),mod(a[0]*b[1]+a[1]*b[3]),mod(a[2]*b[0]+a[3]*b[2]),mod(a[2]*b[1]+a[3]*b[3])];
+const eq=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+const apply=(m,v)=>[mod(m[0]*v[0]+m[1]*v[1]),mod(m[2]*v[0]+m[3]*v[1])];
+function pow(m,n){let p=I;for(let j=0;j<n;j++)p=mul(m,p);return p}
+function orbit(m,seed){let points=[seed],v=apply(m,seed);while(!eq(v,seed)&&points.length<144){points.push(v);v=apply(m,v)}if(!eq(v,seed))throw Error('Invalid orbit');return points}
+const names=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const colors={1:'#9ba7a1',2:'#e0989b',3:'#e0af75',4:'#ebcf88',6:'#81bea8',12:'#8ba8de'};
+const audio=$('audio'), beatSec=60/DATA.bpm;
+let seed=[1,0],manual=null, lastKey='',layout=null, lastBar=-1, activeIndex=0;
+function matrixHTML(m){return m.map(x=>'<span>'+x+'</span>').join('')}
+function activeAt(t){
+ let q=Math.max(0,Math.min(DATA.beats.length-0.000001,t/beatSec)), bi=Math.floor(q), bar=Math.floor(bi/3), beat=bi%3;const mode=$('mode').value;
+ let chosen,mat,ord,start;
+ if(mode==='bar'){chosen=-1;const b=DATA.bars[bar];mat=b.m;ord=b.order;start=bar*3}
+ else if(mode==='chord'){chosen=beat;const b=DATA.beats[bi];mat=b.m;ord=b.order;start=bi}
+ else{chosen=Number(mode.slice(-1))-1;const b=DATA.beats[bar*3+chosen];mat=b.m;ord=b.order;start=bar*3}
+ const tempoRate=$('speed').value==='full'?(ord+1)/(mode==='chord'?1:3):Number($('speed').value), raw=Math.max(0,Math.floor((q-start)*tempoRate+1e-6));
+ const step=manual===null?raw:manual;
+ return {q,bar,beat,bi,chosen,mat,ord,step,raw,mode}
+}
+function draw(m,k,order){
+ const canvas=$('orbit'), rect=canvas.getBoundingClientRect(), dpr=Math.min(2,devicePixelRatio||1);
+ if(!rect.width||!rect.height)return;
+ const w=rect.width,h=rect.height;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
+ const cell=Math.min((w-54)/11,(h-54)/11), gx=(w-cell*11)/2+4,gy=(h-cell*11)/2-3;
+ const xy=v=>[gx+cell*v[0],gy+cell*(11-v[1])];layout={gx,gy,cell,w,h};
+ ctx.fillStyle='#111a17';ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle='#2b3e35';ctx.lineWidth=1;
+ for(let i=0;i<12;i++){ctx.beginPath();ctx.moveTo(gx+i*cell,gy);ctx.lineTo(gx+i*cell,gy+11*cell);ctx.stroke();ctx.beginPath();ctx.moveTo(gx,gy+i*cell);ctx.lineTo(gx+11*cell,gy+i*cell);ctx.stroke()}
+ ctx.font='10px ui-monospace, monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#98a89e';
+ for(let i=0;i<12;i++){ctx.fillText(i,gx+i*cell,gy+11*cell+16);ctx.fillText(11-i,gx-16,gy+i*cell)}
+ let visited=new Set(), otherList=[], selected=orbit(m,seed), selectedKeys=new Set(selected.map(v=>v.join(',')));
+ for(let x=0;x<12;x++)for(let y=0;y<12;y++){const key=[x,y].join(',');if(!visited.has(key)){const o=orbit(m,[x,y]);o.forEach(v=>visited.add(v.join(',')));otherList.push(o)}}
+ for(const o of otherList){const col=colors[o.length]||'#92a2b2';for(const v of o){if(selectedKeys.has(v.join(',')))continue;const [x,y]=xy(v);ctx.fillStyle=col;ctx.globalAlpha=.45;ctx.beginPath();ctx.arc(x,y,Math.max(2,cell*.085),0,Math.PI*2);ctx.fill()}}
+ ctx.globalAlpha=1;ctx.lineWidth=Math.max(1.1,cell*.046);ctx.strokeStyle='#9c7b48';ctx.setLineDash([4,4]);
+ for(let i=0;i<selected.length;i++){const a=xy(selected[i]),b=xy(selected[(i+1)%selected.length]);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()}
+ ctx.setLineDash([]);ctx.strokeStyle='#f8c777';ctx.lineWidth=Math.max(1.5,cell*.075);
+ const local=((k%selected.length)+selected.length)%selected.length;
+ for(let i=0;i<local;i++){const a=xy(selected[i]),b=xy(selected[i+1]);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()}
+ for(let i=0;i<selected.length;i++){const [x,y]=xy(selected[i]);ctx.beginPath();ctx.arc(x,y,Math.max(3.5,cell*.13),0,Math.PI*2);ctx.fillStyle=i===0?'#f5edcc':'#f8c777';ctx.fill()}
+ let [x,y]=xy(selected[local]);const s=Math.max(10,cell*.49);ctx.strokeStyle='#fff6d7';ctx.lineWidth=2;ctx.strokeRect(x-s/2,y-s/2,s,s);
+}
+function format(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
+function seek(t){manual=null;audio.currentTime=Math.max(0,Math.min(Math.max(0,DATA.duration-.04),t));lastKey='';render(true)}
+function buildBars(){
+ $('bars').innerHTML=DATA.bars.map((b,i)=>'<button aria-label="Measure '+(i+1)+', matrix order '+b.order+'" title="Measure '+(i+1)+' · order '+b.order+'" data-bar="'+i+'" style="--bar-color:'+(colors[b.order]||'#b6d5c4')+'">'+(i+1)+'</button>').join('');
+ $('barlegend').innerHTML=[...new Set(DATA.bars.map(b=>b.order))].sort((a,b)=>a-b).map(o=>'<span><i style="background:'+colors[o]+'"></i>order '+o+'</span>').join('');
+ $('bars').addEventListener('click',e=>{const el=e.target.closest('button');if(el)seek(Number(el.dataset.bar)*3*beatSec)})
+}
+function render(force=false){
+ const t=audio.currentTime||0, a=activeAt(t);activeIndex=a.bar;
+ $('time').textContent=format(t)+' / '+format(DATA.duration);
+ $('seek').value=Math.min(t,DATA.duration);
+ $('play').textContent=audio.paused?'▶ Play':'❚❚ Pause';
+ const key=[a.bar,a.beat,a.chosen,a.step,a.mode,seed.join(',')].join('|');
+ if(!force&&key===lastKey)return;lastKey=key;
+ $('position').textContent='Measure '+(a.bar+1)+' · Beat '+(a.beat+1);
+ Array.from($('beatindicator').children).forEach((el,i)=>el.classList.toggle('now',i===a.beat));
+ const sym=a.mode==='bar'?'P':'A';$('matrixlabel').textContent=a.mode==='bar'?'Progression product P':'Chord matrix A';
+ $('powerlabel').textContent='Current power '+sym+'ᵏ';
+ $('matrix').innerHTML=matrixHTML(a.mat);$('power').innerHTML=matrixHTML(pow(a.mat,a.step%a.ord));
+ $('formula').textContent=a.mode==='bar'?'P = A₃ A₂ A₁ mod 12':'A = E(pₘ)…E(p₁) mod 12';
+ $('powerdesc').textContent='k = '+(a.step===0?0:(a.step%a.ord||a.ord))+' (order '+a.ord+')';
+ let o=orbit(a.mat,seed), vector=apply(pow(a.mat,a.step%a.ord),seed);
+ $('order').textContent=a.ord;$('vectororder').textContent=o.length;$('det').textContent=mod(a.mat[0]*a.mat[3]-a.mat[1]*a.mat[2]);
+ $('orbitstatus').textContent='v'+(a.step%a.ord)+' = ('+vector.join(', ')+')';
+ const cycleIndex=a.step===0?0:(a.step%a.ord||a.ord);
+ $('cycle').innerHTML=Array.from({length:a.ord+1},(_,i)=>'<span class="'+(i===cycleIndex?'active':i<cycleIndex?'done':'')+'">'+(i===a.ord?'I':i)+'</span>').join('');
+ $('cyclehint').textContent=sym+'⁰ = I, '+sym+'^'+a.ord+' = I. The matrix first returns at step '+a.ord+'.'+(manual!==null?'  Manual inspection paused.':'');
+ $('chords').innerHTML=DATA.beats.slice(a.bar*3,a.bar*3+3).map((b,i)=>'<button class="chord '+(i===a.beat?'current ':'')+(i===a.chosen?'chosen':'')+'" data-beat="'+i+'" title="Jump to beat '+(i+1)+'"><span class="beat-label">A'+['₁','₂','₃'][i]+' · BEAT '+(i+1)+'</span><span class="notes">'+b.pc.map(p=>names[p]).join(' ')+'</span><span class="pcs">'+b.pc.join(', ')+'</span><span class="matrix small">'+matrixHTML(b.m)+'</span></button>').join('');
+ if(a.bar!==lastBar||force){Array.from($('bars').children).forEach((el,i)=>{el.classList.toggle('current',i===a.bar);el.classList.toggle('past',i<a.bar)});lastBar=a.bar}
+ draw(a.mat,a.step,a.ord);
+}
+function inspect(delta,reset=false){audio.pause();const a=activeAt(audio.currentTime);let k=a.step===0?0:(a.step%a.ord||a.ord);manual=reset?0:((k+delta)%(a.ord+1)+a.ord+1)%(a.ord+1);render(true)}
+$('play').onclick=async()=>{if(audio.paused){if(audio.ended)seek(0);manual=null;try{await audio.play();$('error').textContent=''}catch(e){$('error').textContent='Playback unavailable: '+e.message}}else audio.pause();render(true)};
+$('restart').onclick=()=>seek(0);$('prev').onclick=()=>seek(Math.max(0,activeIndex-1)*3*beatSec);$('next').onclick=()=>seek(Math.min(DATA.bars.length-1,activeIndex+1)*3*beatSec);
+$('seek').max=DATA.duration;$('seek').oninput=e=>seek(Number(e.target.value));
+$('vol').oninput=e=>audio.volume=Number(e.target.value);audio.volume=Number($('vol').value);
+for(const id of ['mode','speed'])$(id).onchange=()=>{manual=null;render(true)};
+for(let j=0;j<2;j++){const el=$(j===0?'seedx':'seedy');el.innerHTML=Array.from({length:12},(_,i)=>'<option value="'+i+'">'+i+'</option>').join('');el.value=seed[j];el.onchange=()=>{seed[j]=Number(el.value);render(true)}}
+$('orbit').onclick=e=>{if(!layout)return;let r=e.currentTarget.getBoundingClientRect(),x=Math.round((e.clientX-r.left-layout.gx)/layout.cell),y=11-Math.round((e.clientY-r.top-layout.gy)/layout.cell);if(x>=0&&x<12&&y>=0&&y<12){seed=[x,y];$('seedx').value=x;$('seedy').value=y;render(true)}};
+$('backstep').onclick=()=>inspect(-1);$('forwardstep').onclick=()=>inspect(1);$('resetcycle').onclick=()=>inspect(0,true);
+$('chords').onclick=e=>{const b=e.target.closest('button');if(b)seek((activeIndex*3+Number(b.dataset.beat))*beatSec)};
+audio.addEventListener('ended',()=>render(true));audio.addEventListener('error',()=>$('error').textContent='The embedded audio could not be loaded.');
+window.addEventListener('resize',()=>render(true));
+buildBars();render(true);
+function frame(){if(!audio.paused)render();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+</script>
+</body></html>
