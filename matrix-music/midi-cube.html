@@ -16,7 +16,7 @@ button.primary{background:var(--teal);color:#0e2423;font-weight:750;border-color
 .filebox{display:flex;align-items:center;justify-content:space-between;gap:14px;border:1px dashed #597078;padding:13px 14px;border-radius:9px;background:#111a20}
 .filebox.dragging{border-color:var(--teal);background:#174039}.filename{font-weight:650;overflow-wrap:anywhere;font-size:15px}.muted{font-size:12px;color:var(--muted)}
 .file-actions{display:flex;gap:7px;flex-shrink:0;flex-wrap:wrap}.file-actions button{min-height:36px;padding:7px 12px}.info{display:flex;flex-wrap:wrap;gap:7px 16px;align-items:center}.warn{color:var(--red);font-size:12px;margin:5px 0;white-space:pre-wrap}
-.transport{display:flex;align-items:center;gap:9px;margin-top:12px;flex-wrap:wrap}.transport button:not(.primary){padding:9px 13px} #seek{flex:1;min-width:100px} .time{font:12px ui-monospace,monospace;white-space:nowrap;min-width:100px;text-align:right}
+.preload-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:12px 0 10px}.preload-row .label{margin-right:3px}.preload-row button{min-height:34px;padding:6px 10px;font-size:12px}.preload-row .saved-song[aria-pressed="true"]{color:var(--teal);border-color:var(--teal);background:#1e3938}.preload-row #forgetPreloads{margin-left:auto}.preload-note{margin:5px 0 0;font-size:12px;color:var(--muted);width:100%}@media(max-width:500px){.preload-row #forgetPreloads{margin-left:0}.preload-row .label{width:100%}}.transport{display:flex;align-items:center;gap:9px;margin-top:12px;flex-wrap:wrap}.transport button:not(.primary){padding:9px 13px} #seek{flex:1;min-width:100px} .time{font:12px ui-monospace,monospace;white-space:nowrap;min-width:100px;text-align:right}
 .controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end;border-top:1px solid var(--line);padding-top:13px;margin-top:13px}
 .control{display:flex;flex-direction:column;gap:5px;flex:1;min-width:130px}.control[hidden]{display:none}.control select,.control input[type=number]{width:100%}.control.small{flex:.55;min-width:100px}.control input[type=range]{height:40px;margin:0}.control .check{display:flex;align-items:center;gap:6px;min-height:40px;font-size:13px}.checkbox{accent-color:var(--teal)}
 .board{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(340px,1fr);gap:14px;margin-top:14px}.topline{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.monotext{font:12px ui-monospace,monospace;color:var(--teal)}
@@ -45,6 +45,14 @@ details{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:1
 <header><div><h1>Matrix Music Lab</h1><p class="sub">3D cube transformations driven by any MIDI file</p></div><div class="math-head">ℤ₁₂³<br>SL₃(ℤ₁₂)</div></header>
 <section class="panel">
 <div id="drop" class="filebox"><div><div id="filename" class="filename">Original mixed-meter demo</div><div id="filemeta" class="muted">Drag and drop a .mid or .midi file here. Files remain in your browser.</div></div><div class="file-actions"><button id="load" class="primary">Choose MIDI file</button><input type="file" id="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden><button id="demo">4/4 demo</button><button id="mixedDemo">Mixed meter demo</button></div></div>
+<div class="preload-row">
+<span class="label">Personal preloads</span>
+<button class="saved-song" id="presetInvincible" aria-pressed="false" disabled>Tool · Invincible</button>
+<button class="saved-song" id="presetH" aria-pressed="false" disabled>Tool · H.</button>
+<button id="importPreloads">Import Tool MIDI pack</button><input id="preloadFile" type="file" accept=".json,application/json" hidden>
+<button id="forgetPreloads" disabled>Forget preloads</button>
+<p id="preloadStatus" class="preload-note" role="status">Import the personal Tool MIDI pack once. Both songs will stay available in this browser.</p>
+</div>
 <p id="error" class="warn" role="alert"></p>
 <div class="transport">
 <button id="play" class="primary">▶ Play</button><button id="restart" aria-label="Restart" title="Restart">↺</button><button id="prev" aria-label="Previous measure" title="Previous measure">‹</button><button id="next" aria-label="Next measure" title="Next measure">›</button>
@@ -106,7 +114,7 @@ details{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:1
 <p>The cube consists of eight labeled vertices at the corners of [2,7]³. Each transformed vertex is <code>Pv mod 12</code> where P is the accumulated matrix (or Mᵏ in power mode), displayed as a representative in the range 0–11. Edges connect these representatives, so they can wrap, skew, or appear to intersect; this is not generally a Euclidean cube after transformation. The edge length 5 is a unit modulo 12, so the complete labeled cube returns precisely when the entire matrix does. A single vertex may return earlier. The camera remains fixed unless you drag the view; only the matrix transformations are driven by musical timing.</p>
 <p><strong>Interpolation.</strong> The exact modular endpoints are <code>v₀ = P₀v mod 12</code> and <code>v₁ = P₁v mod 12</code>, represented by coordinates in [0,11]. During each rhythmic interval the displayed point is <code>v(t) = (1 − t)v₀ + tv₁</code>, with <code>0 ≤ t ≤ 1</code>. At 100% the linear transition occupies the whole interval; shorter settings arrive sooner and hold the endpoint. Intermediate coordinates are in ℝ³, not ℤ₁₂³. Thus matrix products, modular cycles and MIDI timing do not change. Manual t inspection pauses the music, and each step button selects an exact endpoint.</p>
 <p>All matrices lie in SL₃(ℤ₁₂). Their orders are computed by dividing the group order <code>2¹⁵·3⁴·7·13</code> by prime factors and testing matrix powers. The Chinese remainder theorem decomposes the group over ℤ₃ and ℤ₄. The vertex period is computed by the same divisor method on the matrix's order.</p>
-<p>MIDI formats 0 and 1 with metrical (PPQ) timing are supported. The denominator of the MIDI time signature determines the metrical beat; for example 6/8 is counted as six eighth-note beats, not two dotted-quarter beats. The fixed-tempo option ignores the MIDI tempo map; the alternative follows it. Pitched note events are played with equal gain using the selected chip waveform. Source note-on/off timings are retained; controller data (including sustain pedal), original instrument timbres, pitch bends and velocity dynamics are not reproduced. Channel 10 percussion is approximated by short chip-style drum sounds and excluded from harmony analysis. Large files are limited to 10 MB, 60,000 note events, 20,000 metrical beats and 30 minutes at the selected tempo. No data from the loaded file leaves the browser.</p>
+<p>MIDI formats 0 and 1 with metrical (PPQ) timing are supported. The denominator of the MIDI time signature determines the metrical beat; for example 6/8 is counted as six eighth-note beats, not two dotted-quarter beats. The fixed-tempo option ignores the MIDI tempo map; the alternative follows it. Pitched note events are played with equal gain using the selected chip waveform. Source note-on/off timings are retained; controller data (including sustain pedal), original instrument timbres, pitch bends and velocity dynamics are not reproduced. Channel 10 percussion is approximated by short chip-style drum sounds and excluded from harmony analysis. Large files are limited to 10 MB, 60,000 note events, 20,000 metrical beats and 30 minutes at the selected tempo. No data from the loaded file leaves the browser. Personal preloads are imported once and stored in this browser, not on GitHub; clearing browser data or choosing Forget preloads removes the saved copies. The app never starts audio automatically.</p>
 </details>
 </main>
 <script>
@@ -273,6 +281,9 @@ function currentMeterPlan(sample){
  if(!meterPlan||key!==meterPlanKey){meterPlan=makeMeterPlan(analysis.bars,sample,style,closed,customGrouping);meterPlanKey=key}
  return meterPlan;
 }
+const PRELOAD_KEY='matrix-music.personal-tool-preloads.v1',PRELOAD_FORMAT='matrix-music-preloads-v1';
+const PRESET_INFO={invincible:{title:'Tool — Invincible',button:'presetInvincible'},h:{title:'Tool — H.',button:'presetH'}};
+let savedPack=null,preloadSongs=new Map(),activePreset=null,lastPreset='invincible';
 let song,analysis,timing,noteTimes=[],duration=0,songName='',manual=null,manualT=1,lastKey='',lastBarKey='',lastCurrentBar=0,tempoSettings={mode:'fixed',bpm:96};
 let ac=null,master=null,pulse=null,noise=null,live=new Set(),timer=null,playing=false,cursor=0,anchorCtx=0,anchorSong=0,noteCursor=0,gainPerNote=.06,starting=false;
 let viewYaw=-.60,viewPitch=.34,pointer=null;
@@ -310,7 +321,7 @@ function prepareTiming(preserveTick=0){const bpm=Math.max(20,Math.min(300,Number
 function loadSong(s,name){
  const a=makeBeats(s), initial=Math.round(makeTiming(s,'original',96).currBpm(0));const fixed=Math.max(20,Math.min(300,initial));
  const tm=makeTiming(s,'fixed',fixed);if(tm.toSec(a.end)>1800)throw Error('MIDI exceeds 30 minutes at its initial tempo.');
- halt();song=s;analysis=a;songName=name;cache.clear();meterPlan=null;meterPlanKey='';patternMeter='';$('tempo').value=makeTiming(s,'original',fixed).toSec(a.end)<=1800?'original':'fixed';$('bpm').value=fixed;$('bpm').disabled=$('tempo').value==='original';prepareTiming(0);manual=0;manualT=1;lastKey='';lastBarKey='';viewYaw=-.60;viewPitch=.34;
+ halt();activePreset=null;updatePreloadUI();song=s;analysis=a;songName=name;cache.clear();meterPlan=null;meterPlanKey='';patternMeter='';$('tempo').value=makeTiming(s,'original',fixed).toSec(a.end)<=1800?'original':'fixed';$('bpm').value=fixed;$('bpm').disabled=$('tempo').value==='original';prepareTiming(0);manual=0;manualT=1;lastKey='';lastBarKey='';viewYaw=-.60;viewPitch=.34;
  $('filename').textContent=name;const drums=s.notes.filter(n=>n.ch===9).length;
  $('filemeta').textContent=s.notes.length.toLocaleString()+' note events · '+s.trackCount+' track'+(s.trackCount===1?'':'s')+' · '+a.bars.length+' measures'+(drums?' · '+drums+' drum events':'')+' · local playback';
  $('error').textContent=s.unclosed?s.unclosed+' unclosed note(s) ended at their track boundary.':'';render(true)
@@ -475,7 +486,71 @@ function renderCube(s,visual=visualState(s)){
 }
 function render(force=false){if(!song)return;const t=timeNow(),s=stateAt(t),visual=visualState(s,t);renderUI(s,t,force);renderInterpolation(s,visual);renderCube(s,visual)}
 function inspect(n){halt();const s=stateAt(cursor);manual=Math.max(0,Math.min(s.order,n));manualT=1;render(true)}
+// The public source contains preset names and import code only, never the songs.
+function validatePreloadPack(pack){
+ if(!pack||pack.format!==PRELOAD_FORMAT||!Array.isArray(pack.songs)||pack.songs.length!==2)throw Error('Choose the Tool MIDI preload pack.');
+ const parsed=new Map(),songs=[];
+ for(const item of pack.songs){
+  if(!item||typeof item.id!=='string'||!Object.prototype.hasOwnProperty.call(PRESET_INFO,item.id)||parsed.has(item.id)||typeof item.midi!=='string'||item.midi.length>1400000)throw Error('Invalid or oversized MIDI preset.');
+  const binary=atob(item.midi),bytes=Uint8Array.from(binary,c=>c.charCodeAt(0)),s=parseMidi(bytes.buffer);
+  const a=makeBeats(s),fixed=Math.max(20,Math.min(300,Math.round(makeTiming(s,'original',96).currBpm(0))));
+  if(makeTiming(s,'fixed',fixed).toSec(a.end)>1800)throw Error('A preset is too long for this visualizer.');
+  parsed.set(item.id,s);songs.push({id:item.id,midi:item.midi});
+ }
+ if(!parsed.has('invincible')||!parsed.has('h'))throw Error('The pack must contain both Tool songs.');
+ return {pack:{format:PRELOAD_FORMAT,songs},parsed};
+}
+function updatePreloadUI(){
+ for(const [id,info] of Object.entries(PRESET_INFO)){
+  const btn=$(info.button);btn.disabled=!preloadSongs.has(id);btn.setAttribute('aria-pressed',activePreset===id?'true':'false');
+ }
+ $('forgetPreloads').disabled=!savedPack;
+}
+function savePreloads(){
+ try{
+  localStorage.setItem(PRELOAD_KEY,JSON.stringify({pack:savedPack,last:lastPreset}));
+  $('preloadStatus').textContent='Both songs saved on this browser. Select either title; the last selection will preload when you return.';
+  return true;
+ }catch(e){
+  $('preloadStatus').textContent='Both songs are available for this session, but browser storage is unavailable. Import the pack again when you return.';
+  return false;
+ }
+}
+function selectPreset(id,persist=true){
+ const s=preloadSongs.get(id);if(!s)return;
+ try{loadSong(s,PRESET_INFO[id].title);activePreset=id;lastPreset=id;updatePreloadUI();if(persist)savePreloads()}
+ catch(e){$('error').textContent='Cannot load preset: '+e.message}
+}
+async function importPreloadPack(file){
+ if(!file)return;
+ try{
+  if(file.size>3000000)throw Error('The preload pack is too large.');
+  const raw=JSON.parse(await file.text()),validated=validatePreloadPack(raw);
+  // Commit only after both files have been parsed and checked.
+  savedPack=validated.pack;preloadSongs=validated.parsed;lastPreset='invincible';
+  selectPreset(lastPreset);$('error').textContent='';
+ }catch(e){$('error').textContent='Cannot import preloads: '+e.message}
+}
+function restorePreloads(){
+ try{
+  const raw=localStorage.getItem(PRELOAD_KEY);if(!raw)return;
+  const stored=JSON.parse(raw),validated=validatePreloadPack(stored.pack);
+  savedPack=validated.pack;preloadSongs=validated.parsed;lastPreset=preloadSongs.has(stored.last)?stored.last:'invincible';
+  selectPreset(lastPreset,false);
+  $('preloadStatus').textContent='Both songs saved on this browser. Select either title; the last selection will preload when you return.';
+ }catch(e){$('preloadStatus').textContent='Saved preloads could not be restored. Import the Tool MIDI pack to use both songs.'}
+}
+function forgetPreloads(){
+ try{localStorage.removeItem(PRELOAD_KEY)}
+ catch(e){$('error').textContent='Could not clear saved browser data. Use your browser’s site-data controls to remove it.';return}
+ const wasPreset=activePreset!==null;savedPack=null;preloadSongs.clear();activePreset=null;lastPreset='invincible';updatePreloadUI();
+ if(wasPreset)loadSong(mixedMeterDemo(),'Original mixed-meter demo');
+ $('preloadStatus').textContent='Preloads removed. Import the personal pack again whenever you want.';
+}
 async function openMidi(file){if(!file)return;if(file.size>10*1024*1024){$('error').textContent='Choose a MIDI file smaller than 10 MB.';return}try{const s=parseMidi(await file.arrayBuffer());loadSong(s,file.name)}catch(e){$('error').textContent='Cannot load this MIDI: '+e.message}}
+$('presetInvincible').onclick=()=>selectPreset('invincible');$('presetH').onclick=()=>selectPreset('h');
+$('importPreloads').onclick=()=>$('preloadFile').click();$('preloadFile').onchange=e=>{importPreloadPack(e.target.files[0]);e.target.value=''};
+$('forgetPreloads').onclick=forgetPreloads;
 $('load').onclick=()=>$('file').click();$('file').onchange=e=>{openMidi(e.target.files[0]);e.target.value=''};$('demo').onclick=()=>loadSong(demoSong(),'Original 4/4 demo progression');$('mixedDemo').onclick=()=>loadSong(mixedMeterDemo(),'Original mixed-meter demo');
 const dz=$('drop');for(const ev of ['dragenter','dragover'])dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('dragging')});for(const ev of ['dragleave','drop'])dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('dragging')});dz.addEventListener('drop',e=>openMidi(e.dataTransfer.files[0]));
 $('play').onclick=play;$('restart').onclick=()=>seekSec(0);$('prev').onclick=()=>jumpTick(analysis.bars[Math.max(0,lastCurrentBar-1)].start);$('next').onclick=()=>jumpTick(analysis.bars[Math.min(analysis.bars.length-1,lastCurrentBar+1)].start);$('seek').oninput=e=>seekSec(Number(e.target.value));
@@ -504,7 +579,7 @@ $('minus').onclick=()=>inspect(stateAt(timeNow()).k-1);$('plus').onclick=()=>{co
 for(const id of ['chords','bars'])$(id).onclick=e=>{const b=e.target.closest('button[data-tick]');if(b)jumpTick(Number(b.dataset.tick))};
 const cv=$('cube');cv.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(!pointer)return;viewYaw+=(e.clientX-pointer.x)*.009;viewPitch=Math.max(-1.2,Math.min(1.2,viewPitch+(e.clientY-pointer.y)*.008));pointer={x:e.clientX,y:e.clientY};render()});for(const name of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(name,()=>pointer=null);
 window.addEventListener('resize',()=>render(true));window.addEventListener('pagehide',halt);
-loadSong(mixedMeterDemo(),'Original mixed-meter demo');
+loadSong(mixedMeterDemo(),'Original mixed-meter demo');restorePreloads();
 function loop(){if(playing)render();requestAnimationFrame(loop)}requestAnimationFrame(loop);
 </script>
 </body></html>
