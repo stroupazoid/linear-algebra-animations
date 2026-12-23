@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark">
+<title>Matrix Music Lab — 3D MIDI</title>
+<style>
+:root{--bg:#0b1115;--panel:#141e24;--line:#2c3d46;--text:#edf1ec;--muted:#9cabb1;--teal:#81e6cd;--amber:#ffd28f;--blue:#a0c8fd;--red:#ef9f96;}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1340px;margin:auto;padding:24px 24px 36px} a{color:var(--teal)} header{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:15px 0 24px}
+h1{font-size:clamp(33px,5vw,55px);font-weight:650;line-height:1.02;letter-spacing:-.05em;margin:0 0 8px}h2{font-size:17px;letter-spacing:-.02em;font-weight:650;margin:0}p{margin:0;color:var(--muted)} .label{font:600 11px/1.3 system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.sub{font-size:15px}.back{font-size:13px;text-decoration:none}.math-head{font:13px ui-monospace,monospace;color:var(--teal);text-align:right;white-space:nowrap}
+.panel{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:15px}
+button,select,input{font:inherit} button,select,input[type=number]{color:var(--text);background:#1d2a32;border:1px solid #394b54;border-radius:6px;padding:9px 12px;min-height:40px}
+button,select{cursor:pointer}button:hover,select:hover{border-color:var(--teal)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+button.primary{background:var(--teal);color:#0e2423;font-weight:750;border-color:var(--teal);min-width:96px}button:disabled,input:disabled{opacity:.5;cursor:not-allowed}input[type=range]{accent-color:var(--teal);min-width:60px;cursor:pointer}
+.filebox{display:flex;align-items:center;justify-content:space-between;gap:14px;border:1px dashed #597078;padding:13px 14px;border-radius:9px;background:#111a20}
+.filebox.dragging{border-color:var(--teal);background:#174039}.filename{font-weight:650;overflow-wrap:anywhere;font-size:15px}.muted{font-size:12px;color:var(--muted)}
+.file-actions{display:flex;gap:7px;flex-shrink:0;flex-wrap:wrap}.file-actions button{min-height:36px;padding:7px 12px}.info{display:flex;flex-wrap:wrap;gap:7px 16px;align-items:center}.warn{color:var(--red);font-size:12px;margin:5px 0;white-space:pre-wrap}
+.transport{display:flex;align-items:center;gap:9px;margin-top:12px;flex-wrap:wrap}.transport button:not(.primary){padding:9px 13px} #seek{flex:1;min-width:100px} .time{font:12px ui-monospace,monospace;white-space:nowrap;min-width:100px;text-align:right}
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end;border-top:1px solid var(--line);padding-top:13px;margin-top:13px}
+.control{display:flex;flex-direction:column;gap:5px;flex:1;min-width:130px}.control select,.control input[type=number]{width:100%}.control.small{flex:.55;min-width:100px}.control input[type=range]{height:40px;margin:0}.control .check{display:flex;align-items:center;gap:6px;min-height:40px;font-size:13px}.checkbox{accent-color:var(--teal)}
+.board{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(340px,1fr);gap:14px;margin-top:14px}.topline{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.monotext{font:12px ui-monospace,monospace;color:var(--teal)}
+.canvas-wrap{position:relative;border-radius:8px;overflow:hidden;background:#0e171d;margin-top:12px;min-height:340px}#cube{display:block;width:100%;height:clamp(340px,43vw,525px);touch-action:none;cursor:grab}#cube:active{cursor:grabbing}
+.canvas-tag{position:absolute;top:12px;left:12px;font:11px ui-monospace,monospace;color:#a4b8be;pointer-events:none;background:#0e171dd9;border-radius:4px;padding:4px 6px}
+.legend{display:flex;flex-wrap:wrap;gap:9px 15px;color:var(--muted);font-size:12px;margin-top:10px}.key{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:5px;background:var(--teal)}.key.ghost{background:#6e8291}.key.vertex{background:var(--amber);width:7px;height:7px;transform:rotate(45deg)}
+.viewrow{display:flex;flex-wrap:wrap;gap:9px 14px;align-items:center;border-top:1px solid var(--line);margin-top:12px;padding-top:11px}.viewrow label{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}.viewrow select{padding:5px 8px;min-height:34px;font-size:12px}
+.matrices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:13px 0}.matrix-box{border:1px solid var(--line);border-radius:8px;background:#10191e;padding:10px 8px;text-align:center;min-width:0}
+.matrix{display:inline-grid;grid-template-columns:repeat(3,minmax(18px,1fr));gap:4px 8px;position:relative;margin:12px 0 7px;padding:4px 10px;color:var(--teal);font:600 clamp(17px,2.4vw,27px)/1.1 ui-monospace,monospace;min-width:104px}
+.matrix:before,.matrix:after{content:"";position:absolute;top:0;bottom:0;width:5px;border-top:1.5px solid currentColor;border-bottom:1.5px solid currentColor}.matrix:before{left:0;border-left:1.5px solid currentColor}.matrix:after{right:0;border-right:1.5px solid currentColor}.matrix.power{color:var(--amber)}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.metric{border:1px solid var(--line);background:#10191e;border-radius:7px;text-align:center;padding:9px 3px}.metric strong{display:block;font:600 22px ui-monospace,monospace;color:var(--amber);margin-bottom:2px}.metric .label{font-size:9px}
+.cyclebar{height:7px;background:#26373d;border-radius:5px;overflow:hidden;margin:7px 0}.cyclefill{height:100%;background:var(--amber);width:0}
+.cyclerow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:13px}.step-controls{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}.step-controls button{min-height:32px;font-size:12px;padding:5px 9px}.step-controls input{flex:1}
+.chord-title{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:12px;margin-top:13px}.chords{display:grid;grid-template-columns:repeat(auto-fit,minmax(77px,1fr));gap:5px;margin:9px 0 5px}
+.chord{display:flex;flex-direction:column;gap:4px;justify-content:center;align-items:center;border:1px solid var(--line);min-height:54px;border-radius:6px;background:#10191e;text-align:center;padding:6px 4px;white-space:normal;font-size:12px;overflow-wrap:anywhere}
+.chord.current{border-color:var(--amber);background:#332f22}.chord.chosen{box-shadow:inset 0 -3px var(--teal)}.chord small{font:10px ui-monospace,monospace;color:var(--muted)}.chord b{font:600 12px ui-monospace,monospace;color:var(--text)}
+.progression{margin-top:14px}.barstrip{display:grid;grid-template-columns:repeat(auto-fit,minmax(29px,1fr));gap:4px;margin-top:10px}.barstrip button{font:11px ui-monospace,monospace;padding:4px;min-height:30px;position:relative;overflow:hidden}.barstrip button.now{background:var(--amber);border-color:var(--amber);color:#1b1c17}.barstrip button.past:not(.now){color:#82969c}.barstrip button .tiny{font-size:9px;display:block;margin-top:1px}
+details{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:12px 15px;color:var(--muted);font-size:13px;background:#10191e}summary{cursor:pointer;color:var(--text);font-weight:650}details p{margin:10px 0 0}code{font-family:ui-monospace,monospace;color:var(--text)} .formula{font:12px ui-monospace,monospace;color:var(--muted)}
+@media(max-width:840px){.board{grid-template-columns:1fr}.math-head{display:none}.canvas-wrap{min-height:320px}#cube{height:clamp(320px,78vw,490px)}}
+@media(max-width:500px){main{padding:14px 10px}.panel{padding:11px}.filebox{align-items:start;flex-direction:column}.transport{gap:6px}.transport button:not(.primary){padding:8px 9px}.time{min-width:80px;font-size:11px}.control{min-width:115px}.control.small{min-width:100px}.matrix{font-size:22px}.metrics .label{letter-spacing:.02em}.matrices{gap:6px}.matrix-box{padding:8px 4px}.chords{grid-template-columns:repeat(auto-fit,minmax(66px,1fr))}}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">← Linear Algebra Animations</a>
+<header><div><h1>Matrix Music Lab</h1><p class="sub">3D cube transformations driven by any MIDI file</p></div><div class="math-head">ℤ₁₂³<br>SL₃(ℤ₁₂)</div></header>
+<section class="panel">
+<div id="drop" class="filebox"><div><div id="filename" class="filename">Original demo progression</div><div id="filemeta" class="muted">Drag and drop a .mid or .midi file here. Files remain in your browser.</div></div><div class="file-actions"><button id="load" class="primary">Choose MIDI file</button><input type="file" id="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden><button id="demo">Demo</button></div></div>
+<p id="error" class="warn" role="alert"></p>
+<div class="transport">
+<button id="play" class="primary">▶ Play</button><button id="restart" aria-label="Restart" title="Restart">↺</button><button id="prev" aria-label="Previous measure" title="Previous measure">‹</button><button id="next" aria-label="Next measure" title="Next measure">›</button>
+<input type="range" id="seek" min="0" max="1" step=".01" value="0" aria-label="Playback time"><span class="time" id="time">0:00 / 0:00</span>
+</div>
+<div class="controls">
+<div class="control"><label class="label" for="tempo">Tempo</label><select id="tempo"><option value="fixed">Fixed BPM</option><option value="original">Original MIDI tempos</option></select></div>
+<div class="control small"><label class="label" for="bpm">Quarter-note BPM</label><input type="number" id="bpm" min="20" max="300" step="1" value="96"></div>
+<div class="control"><label class="label" for="tone">Chip tone</label><select id="tone"><option value="square">Square wave</option><option value="pulse">25% pulse wave</option><option value="triangle">Triangle wave</option></select></div>
+<div class="control small"><label class="label" for="volume">Volume</label><input type="range" id="volume" min="0" max="1" step=".01" value=".65"></div>
+<div class="control small"><span class="label">Channel 10</span><label class="check"><input id="drums" class="checkbox" type="checkbox" checked> Drums</label></div>
+</div>
+</section>
+<div class="board">
+<section class="panel">
+<div class="topline"><h2>Cube in modular 3-space</h2><span class="monotext" id="measure">Measure 1 · Beat 1</span></div>
+<div class="canvas-wrap"><canvas id="cube" aria-label="Three dimensional modular lattice with transformed cube"></canvas><div class="canvas-tag" id="xyz">v₀ = (2, 2, 2)</div></div>
+<div class="legend"><span><i class="key"></i>Transformed cube</span><span><i class="key ghost"></i>Original cube</span><span><i class="key vertex"></i>Tracked vertex</span></div>
+<div class="viewrow"><label>Camera rotation <select id="camera"><option value="8">1 turn / 8 beats</option><option value="16" selected>1 turn / 16 beats</option><option value="32">1 turn / 32 beats</option><option value="0">Off</option></select></label><label><input id="ghost" type="checkbox" class="checkbox" checked> Original cube</label><label><input id="grid" type="checkbox" class="checkbox" checked> Lattice grid</label><button id="resetView" style="min-height:34px;padding:5px 8px;font-size:12px">Reset view</button></div>
+<p class="muted" style="margin-top:8px">Drag to orbit the view. Matrices act on the cube’s vertices; only the camera makes a rigid rotation.</p>
+</section>
+<section class="panel">
+<div class="topline"><h2>Harmonic transformations</h2><span class="monotext" id="meter">4/4</span></div>
+<div class="controls" style="border-top:0;margin-top:0;padding-top:12px">
+<div class="control"><label for="mode" class="label">Matrix construction</label><select id="mode"><option value="bar">Progression product / measure</option><option value="chord">Chord / beat</option><option value="selected">Selected beat / measure</option></select></div>
+<div class="control"><label for="sample" class="label">Chord collection</label><select id="sample"><option value="whole">Whole beat (arpeggios)</option><option value="onset">Beat-onset sonority</option></select></div>
+<div class="control"><label for="rate" class="label">Transformation timing</label><select id="rate"><option value="1">Once per beat</option><option value="0.5">Once per 2 beats</option><option value="measure">On downbeat only</option><option value="2">Twice per beat</option><option value="4">4 times per beat</option><option value="full">Full cycle / window</option></select></div>
+<div class="control small"><label class="label" for="beatChoice">Selected beat</label><select id="beatChoice" disabled></select></div>
+</div>
+<div class="matrices"><div class="matrix-box"><div class="label" id="matrixLabel">Progression product P</div><div class="matrix" id="matrix"></div><div class="formula" id="definition"></div></div><div class="matrix-box"><div class="label" id="powerLabel">Power Pᵏ</div><div class="matrix power" id="power"></div><div class="formula" id="powerK">k = 0</div></div></div>
+<div class="metrics"><div class="metric"><strong id="order">—</strong><span class="label">Matrix order</span></div><div class="metric"><strong id="orbit">—</strong><span class="label">Vertex period</span></div><div class="metric"><strong>1</strong><span class="label">Det mod 12</span></div></div>
+<div class="cyclerow"><span class="label">Cycle progress</span><span id="cycleText" class="monotext">0 / 1</span></div><div class="cyclebar"><div id="cycleFill" class="cyclefill"></div></div>
+<div class="step-controls"><button id="minus">− Step</button><button id="plus">+ Step</button><button id="resetCycle">Reset</button><input id="exponent" aria-label="Inspect matrix exponent" type="range" min="0" max="1" step="1" value="0"></div><p id="cycleHint" class="muted">Step or scrub the exponent to pause the music and inspect its cycle.</p>
+<div class="chord-title"><h2>Beat chords</h2><span class="monotext" id="chordType">Pitch classes</span></div><div id="chords" class="chords"></div><p class="muted" id="chordNote"></p>
+</section>
+</div>
+<section class="panel progression"><div class="topline"><h2>Measure navigator</h2><span class="monotext" id="barCount"></span></div><div class="barstrip" id="bars"></div><p class="muted" style="margin-top:8px">Select a measure to jump there. The small number is the order of its progression product.</p></section>
+<details><summary>Mathematics and MIDI interpretation</summary>
+<p>Choose pitch classes <code>C=0, C♯=1, …, B=11</code>. For each pitch class p, use <code>E(p) = [p 0 1; 1 0 0; 0 1 0]</code>. This has determinant 1 in ℤ₁₂. Multiply the generators in ascending pitch-class order: <code>A = E(pₘ)…E(p₁)</code>. Octaves and note doublings do not alter the chord matrix; a silent beat gives I. All octaves and doublings remain in the audio.</p>
+<p>Beat-onset sonority includes very near attacks and notes that sustain at least 1/8 beat beyond the boundary; whole-beat mode collects all pitched notes overlapping that metrical beat, including broken chords and passing notes. This is a computational chord extraction, not a music-theoretical chord label. In a measure with n beats, <code>P=Aₙ…A₁</code>. The earliest beat’s matrix acts first. For each new harmonic window its local cycle resets to the starting cube. The beat-locked rates apply the first power immediately, then advance at the chosen cadence. “Full cycle” shows every exponent from 0 through the matrix order within the selected harmonic window, so a high-order matrix can move quickly. “On downbeat only” applies once per measure; in chord mode, non-downbeats show the starting cube.</p>
+<p>The cube consists of eight labeled vertices at the corners of [2,7]³. Each transformed vertex is <code>Mᵏv mod 12</code>, displayed as a representative in the range 0–11. Edges connect these representatives, so they can wrap, skew, or appear to intersect; this is not generally a Euclidean cube after transformation. The edge length 5 is a unit modulo 12, so the complete labeled cube returns precisely when the entire matrix does. A single vertex may return earlier. The camera independently turns in time with the musical beat.</p>
+<p>All matrices lie in SL₃(ℤ₁₂). Their orders are computed by dividing the group order <code>2¹⁵·3⁴·7·13</code> by prime factors and testing matrix powers. The Chinese remainder theorem decomposes the group over ℤ₃ and ℤ₄. The vertex period is computed by the same divisor method on the matrix's order.</p>
+<p>MIDI formats 0 and 1 with metrical (PPQ) timing are supported. The denominator of the MIDI time signature determines the metrical beat; for example 6/8 is counted as six eighth-note beats, not two dotted-quarter beats. The fixed-tempo option ignores the MIDI tempo map; the alternative follows it. Pitched note events are played with equal gain using the selected chip waveform. Source note-on/off timings are retained; controller data (including sustain pedal), original instrument timbres, pitch bends and velocity dynamics are not reproduced. Channel 10 percussion is approximated by short chip-style drum sounds and excluded from harmony analysis. Large files are limited to 10 MB, 60,000 note events, 20,000 metrical beats and 30 minutes at the selected tempo. No data from the loaded file leaves the browser.</p>
+</details>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), mod=n=>((n%12)+12)%12, I=[1,0,0,0,1,0,0,0,1], BASE=2**15*3**4*7*13, PRIMES=[2,3,7,13], NAMES=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const eq=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+function mul(a,b){const r=Array(9).fill(0);for(let i=0;i<3;i++)for(let j=0;j<3;j++)r[3*i+j]=mod(a[3*i]*b[j]+a[3*i+1]*b[3+j]+a[3*i+2]*b[6+j]);return r}
+function pow(m,n){let a=I,b=m;while(n>0){if(n%2)a=mul(b,a);b=mul(b,b);n=Math.floor(n/2)}return a}
+const act=(a,v)=>[0,1,2].map(i=>mod(a[3*i]*v[0]+a[3*i+1]*v[1]+a[3*i+2]*v[2]));
+function det(m){return mod(m[0]*(m[4]*m[8]-m[5]*m[7])-m[1]*(m[3]*m[8]-m[5]*m[6])+m[2]*(m[3]*m[7]-m[4]*m[6]))}
+const cache=new Map();
+function matrixOrder(m){const key=m.join(',');if(cache.has(key))return cache.get(key);if(det(m)!==1||!eq(pow(m,BASE),I))throw Error('Matrix outside SL3');let n=BASE;for(const p of PRIMES)while(n%p===0&&eq(pow(m,n/p),I))n/=p;cache.set(key,n);return n}
+function vertexOrder(m,v,n){for(const p of PRIMES)while(n%p===0&&eq(act(pow(m,n/p),v),v))n/=p;return n}
+function chordMatrix(pcs){let m=I;for(const p of pcs)m=mul([p,0,1,1,0,0,0,1,0],m);return m}
+function pcs(set){return [...set].sort((a,b)=>a-b)}
+function parseMidi(buffer){
+ const v=new DataView(buffer), u=new Uint8Array(buffer);let pos=0;
+ function check(n,end=u.length){if(pos+n>end)throw Error('Truncated MIDI file.')}
+ function str(n){check(n);let s='';for(let i=0;i<n;i++)s+=String.fromCharCode(u[pos++]);return s}
+ function u16(){check(2);const x=v.getUint16(pos);pos+=2;return x}
+ function u32(){check(4);const x=v.getUint32(pos);pos+=4;return x}
+ function vlq(end){let n=0;for(let i=0;i<4;i++){check(1,end);const x=u[pos++];n=n*128+(x&127);if(!(x&128))return n}throw Error('Invalid MIDI delta time.')}
+ if(str(4)!=='MThd')throw Error('Not a Standard MIDI File (.mid).');
+ const hlen=u32();if(hlen<6||pos+hlen>u.length)throw Error('Invalid MIDI header.');const hEnd=pos+hlen, format=u16(), trackCount=u16(), ppq=u16();pos=hEnd;
+ if(format!==0&&format!==1)throw Error('MIDI format 2 is not supported.');if(!ppq||(ppq&0x8000))throw Error('This file uses SMPTE timing rather than PPQ.');
+ const notes=[],tempos=[],meters=[];let endTick=0,trackNo=0,seq=0,unclosed=0;
+ while(trackNo<trackCount&&pos<u.length){
+  const kind=str(4),len=u32(),end=pos+len;if(end>u.length)throw Error('Truncated MIDI track.');if(kind!=='MTrk'){pos=end;continue}
+  let tick=0,running=0;const active=new Map();
+  function finish(ch,p,t){const key=ch*128+p,a=active.get(key);if(a&&a.length){const s=a.shift();if(t>s.start)notes.push({start:s.start,end:t,p,ch,vel:s.vel,track:trackNo});if(notes.length>60000)throw Error('More than 60,000 note events.');if(!a.length)active.delete(key)}}
+  while(pos<end){
+   tick+=vlq(end);if(!Number.isSafeInteger(tick))throw Error('MIDI tick overflow.');check(1,end);let status=u[pos];
+   if(status>=128){pos++;if(status<240)running=status;else if(status===240||status===247)running=0}
+   else {status=running;if(!status)throw Error('Invalid MIDI running status.')}
+   if(status===255){
+    check(1,end);const meta=u[pos++],n=vlq(end);check(n,end);
+    if(meta===81&&n===3){const us=u[pos]*65536+u[pos+1]*256+u[pos+2];if(us>0)tempos.push({tick,us,seq:seq++})}
+    if(meta===88&&n>=2){const num=u[pos],den=2**u[pos+1];if(num>=1&&num<=32&&u[pos+1]<=5)meters.push({tick,num,den,seq:seq++})}
+    pos+=n;if(meta===47){pos=end;break}
+   }else if(status===240||status===247){const n=vlq(end);check(n,end);pos+=n}
+   else if(status>=128&&status<240){
+    const k=status>>4,ch=status&15,l=(k===12||k===13)?1:2;check(l,end);const a=u[pos++],b=l===2?u[pos++]:0;if(a>=128||b>=128)throw Error('Invalid MIDI channel message.');
+    if(k===9&&b>0){const key=ch*128+a;if(!active.has(key))active.set(key,[]);active.get(key).push({start:tick,vel:b})}
+    else if(k===8||(k===9&&b===0))finish(ch,a,tick);
+   }else throw Error('Unsupported MIDI system message.');
+  }
+  for(const [key,arr] of [...active]){unclosed+=arr.length;while(active.has(key))finish(key>>7,key&127,tick)}
+  endTick=Math.max(endTick,tick);trackNo++;pos=end;
+ }
+ if(trackNo!==trackCount)throw Error('Missing MIDI tracks.');if(!notes.length)throw Error('No playable notes in this MIDI.');
+ notes.sort((a,b)=>a.start-b.start||a.end-b.end||a.p-b.p);return {ppq,notes,tempos,meters,endTick,trackCount,unclosed};
+}
+function demoSong(){
+ const ppq=480, data=[[48,55,59,64],[45,52,55,60],[50,57,60,65],[43,50,53,59],[48,55,59,64],[52,59,62,67],[53,60,64,69],[43,50,53,62],[45,52,55,60],[41,48,52,57],[50,57,60,65],[43,50,53,59],[48,55,60,64],[46,53,58,62],[43,50,53,59],[48,55,60,64]],notes=[];
+ for(let bar=0;bar<data.length;bar++){const c=data[bar],start=bar*4*ppq;notes.push({start,end:start+4*ppq,p:c[0],ch:0,vel:80,track:0});for(let j=0;j<4;j++){for(let k=1;k<c.length;k++){const s=start+j*ppq;notes.push({start:s,end:s+ppq,p:c[k],ch:1,vel:80,track:1})}const s=start+j*ppq;notes.push({start:s,end:s+ppq*.5,p:c[1+j%3]+12,ch:2,vel:80,track:2})}}
+ return {ppq,notes:notes.sort((a,b)=>a.start-b.start),tempos:[{tick:0,us:625000}],meters:[{tick:0,num:4,den:4}],endTick:16*4*ppq,trackCount:3,unclosed:0}
+}
+function eventsByTick(events,base){const all=[base,...events].sort((a,b)=>a.tick-b.tick||(a.seq??-1)-(b.seq??-1));const arr=[];for(const e of all){if(arr.length&&arr[arr.length-1].tick===e.tick)arr[arr.length-1]=e;else arr.push(e)}return arr}
+function upperBound(arr,x,key){let l=0,r=arr.length;while(l<r){const m=(l+r)>>1;if(key(arr[m])<=x)l=m+1;else r=m}return l}
+function makeTiming(s,mode,bpm){
+ const ts=mode==='original'?eventsByTick(s.tempos,{tick:0,us:500000}):[{tick:0,us:60000000/bpm}];
+ let secs=0;const seg=ts.map((t,i)=>{if(i)secs+=(t.tick-ts[i-1].tick)/s.ppq*ts[i-1].us/1e6;return {...t,sec:secs}});
+ const toSec=t=>{const a=seg[Math.max(0,upperBound(seg,t,x=>x.tick)-1)];return a.sec+(t-a.tick)/s.ppq*a.us/1e6};
+ const toTick=t=>{const a=seg[Math.max(0,upperBound(seg,t,x=>x.sec)-1)];return a.tick+(t-a.sec)*s.ppq*1e6/a.us};
+ const currBpm=t=>60000000/seg[Math.max(0,upperBound(seg,t,x=>x.tick)-1)].us;
+ return {toSec,toTick,currBpm}
+}
+function makeBeats(s){
+ let beats=[],bars=[];const meter=eventsByTick(s.meters,{tick:0,num:4,den:4});
+ const end=Math.max(s.endTick,s.notes.reduce((m,n)=>Math.max(m,n.end),0));if(!(end>0))throw Error('Empty time axis.');
+ const pitched=s.notes.filter(n=>n.ch!==9);let ip=0,active=[];
+ for(let mi=0;mi<meter.length;mi++){
+  const m=meter[mi],stop=Math.min(end,meter[mi+1]?.tick??end),len=s.ppq*4/m.den;
+  let start=m.tick;
+  while(start<stop-1e-7){
+   const bar={start,end:start,num:m.num,den:m.den,beats:[],mat:{},index:bars.length};
+   for(let b=0;b<m.num&&start<stop-1e-7;b++){
+    const e=Math.min(stop,start+len),whole=new Set(),onset=new Set();
+    active=active.filter(n=>n.end>start);
+    while(ip<pitched.length&&pitched[ip].start<e-1e-7){if(pitched[ip].end>start)active.push(pitched[ip]);ip++}
+    for(const n of active){if(n.start<e&&n.end>start){whole.add(n.p%12);if(n.start<=start+len/32&&n.end>start || n.start<start&&n.end>start+len/8){if(n.start>=start-len/32||n.end>start+len/8)onset.add(n.p%12)}}}
+    const beat={start,end:e,index:beats.length,bar:bar.index,within:b,pc:{whole:pcs(whole),onset:pcs(onset)},mat:{}};
+    for(const mode of ['whole','onset'])beat.mat[mode]=chordMatrix(beat.pc[mode]);
+    beats.push(beat);bar.beats.push(beat);bar.end=e;start=e;
+    if(beats.length>20000)throw Error('MIDI exceeds 20,000 metrical beats.');
+   }
+   for(const mode of ['whole','onset']){let p=I;for(const beat of bar.beats)p=mul(beat.mat[mode],p);bar.mat[mode]=p}
+   bars.push(bar)
+  }
+ }
+ if(!beats.length)throw Error('No metrical beats.');return {beats,bars,end}
+}
+const VERTICES=Array.from({length:8},(_,i)=>[2+5*(i&1),2+5*((i>>1)&1),2+5*((i>>2)&1)]);
+const EDGES=[];for(let i=0;i<8;i++)for(let d=0;d<3;d++)if(!(i&(1<<d)))EDGES.push([i,i|(1<<d)]);
+const FACES=[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]];
+let song,analysis,timing,noteTimes=[],duration=0,songName='',manual=null,lastKey='',lastBarKey='',lastCurrentBar=0,tempoSettings={mode:'fixed',bpm:96};
+let ac=null,master=null,pulse=null,noise=null,live=new Set(),timer=null,playing=false,cursor=0,anchorCtx=0,anchorSong=0,noteCursor=0,gainPerNote=.06,starting=false;
+let viewYaw=-.60,viewPitch=.34,viewOffset=0,pointer=null,lastCameraBeat=0;
+function timeNow(){return playing?Math.min(duration,Math.max(anchorSong,anchorSong+(ac.currentTime-anchorCtx))):cursor}
+function stopNodes(){for(const item of live){try{item.source.stop()}catch(e){}try{item.source.disconnect();item.gain.disconnect()}catch(e){}}live.clear()}
+function halt(){if(playing)cursor=timeNow();playing=false;if(timer!==null){clearInterval(timer);timer=null}stopNodes();$('play').textContent='▶ Play'}
+function initializeAudio(){if(ac)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Web Audio is not supported in this browser.');ac=new C();master=ac.createGain();master.gain.value=Number($('volume').value);master.connect(ac.destination);const re=new Float32Array(36),im=new Float32Array(36);for(let k=1;k<36;k++)re[k]=2*Math.sin(Math.PI*k*.25)/(Math.PI*k);pulse=ac.createPeriodicWave(re,im);noise=ac.createBuffer(1,Math.floor(ac.sampleRate*.4),ac.sampleRate);let z=noise.getChannelData(0);for(let i=0;i<z.length;i++)z[i]=Math.random()*2-1}
+function schedule(n,start,dt){
+ if(dt<=0.002)return;const when=Math.max(ac.currentTime+.001,anchorCtx+start-anchorSong),end=when+dt;
+ const g=ac.createGain();let src,amp=gainPerNote;
+ if(n.ch===9){if(!$('drums').checked)return;dt=Math.min(dt,n.p===35||n.p===36?.15:.075);amp=Math.min(.13,gainPerNote*2.4);if(n.p===35||n.p===36){src=ac.createOscillator();src.type='sine';src.frequency.setValueAtTime(100,when);src.frequency.exponentialRampToValueAtTime(37,when+dt)}else {src=ac.createBufferSource();src.buffer=noise;src.playbackRate.value=n.p>=42&&n.p<=46?2.1:.85}}
+ else {src=ac.createOscillator();const tone=$('tone').value;if(tone==='pulse')src.setPeriodicWave(pulse);else src.type=tone;src.frequency.value=440*2**((n.p-69)/12)}
+ const finish=when+dt, edge=Math.min(.005,dt*.25);
+ g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(amp,when+edge);g.gain.setValueAtTime(amp,Math.max(when+edge,finish-edge));g.gain.linearRampToValueAtTime(0,finish);
+ src.connect(g);g.connect(master);const entry={source:src,gain:g};live.add(entry);src.onended=()=>{live.delete(entry);try{src.disconnect();g.disconnect()}catch(e){}};src.start(when);src.stop(finish+.001)
+}
+function pump(){
+ if(!playing)return;const now=timeNow();if(now>=duration){cursor=duration;halt();cursor=duration;render(true);return}
+ const horizon=now+.20;
+ while(noteCursor<noteTimes.length&&noteTimes[noteCursor].s<=horizon){const n=noteTimes[noteCursor++];if(n.e>now){const s=Math.max(now,n.s);schedule(n,s,n.e-s)}}
+}
+async function play(){
+ if(playing){halt();render(true);return}if(starting)return;starting=true;
+ try{initializeAudio();await ac.resume();if(cursor>=duration-.005)cursor=0;manual=null;anchorCtx=ac.currentTime+.035;anchorSong=cursor;playing=true;noteCursor=0;
+ while(noteCursor<noteTimes.length&&noteTimes[noteCursor].s<cursor){const n=noteTimes[noteCursor++];if(n.e>cursor)schedule(n,cursor,n.e-cursor)}
+ pump();timer=setInterval(pump,40);$('play').textContent='❚❚ Pause';$('error').textContent='';
+ }catch(e){halt();$('error').textContent='Playback failed: '+e.message}finally{starting=false;render(true)}
+}
+function seekSec(t){const resume=playing;halt();cursor=Math.max(0,Math.min(duration,t));manual=null;lastKey='';render(true);if(resume)play()}
+function jumpTick(t){seekSec(timing.toSec(t))}
+function prepareTiming(preserveTick=0){const bpm=Math.max(20,Math.min(300,Number($('bpm').value)||96));$('bpm').value=bpm;const tm=makeTiming(song,$('tempo').value,bpm);const dur=tm.toSec(analysis.end);if(dur>1800)throw Error('This tempo would make playback exceed 30 minutes.');duration=dur;timing=tm;
+ noteTimes=song.notes.map(n=>({...n,s:tm.toSec(n.start),e:tm.toSec(n.end)}));let edges=[];for(const n of noteTimes)if(n.ch!==9){edges.push([n.s,1],[n.e,-1])}edges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let count=0,peak=1;for(const e of edges){count+=e[1];peak=Math.max(peak,count)}gainPerNote=Math.min(.12,.65/peak);
+ cursor=Math.max(0,Math.min(duration,timing.toSec(preserveTick)));$('seek').max=duration;tempoSettings={mode:$('tempo').value,bpm};manual=null
+}
+function loadSong(s,name){
+ const a=makeBeats(s), initial=Math.round(makeTiming(s,'original',96).currBpm(0));const fixed=Math.max(20,Math.min(300,initial));
+ const tm=makeTiming(s,'fixed',fixed);if(tm.toSec(a.end)>1800)throw Error('MIDI exceeds 30 minutes at its initial tempo.');
+ halt();song=s;analysis=a;songName=name;cache.clear();$('tempo').value='fixed';$('bpm').value=fixed;$('bpm').disabled=false;prepareTiming(0);manual=0;lastKey='';lastBarKey='';viewYaw=-.60;viewPitch=.34;viewOffset=0;
+ $('filename').textContent=name;const drums=s.notes.filter(n=>n.ch===9).length;
+ $('filemeta').textContent=s.notes.length.toLocaleString()+' note events · '+s.trackCount+' track'+(s.trackCount===1?'':'s')+' · '+a.bars.length+' measures'+(drums?' · '+drums+' drum events':'')+' · local playback';
+ $('error').textContent=s.unclosed?s.unclosed+' unclosed note(s) ended at their track boundary.':'';render(true)
+}
+function changeTiming(){if(!song)return;const oldTick=timing.toTick(timeNow()),was=playing,oldTiming=timing,oldDuration=duration;halt();try{prepareTiming(oldTick);$('error').textContent='';$('bpm').disabled=$('tempo').value==='original';render(true);if(was)play()}catch(e){timing=oldTiming;duration=oldDuration;$('tempo').value=tempoSettings.mode;$('bpm').value=tempoSettings.bpm;$('bpm').disabled=tempoSettings.mode==='original';$('error').textContent=e.message;render(true)}}
+function positionAt(t){
+ const tick=Math.max(0,Math.min(analysis.end-1e-7,timing.toTick(t))), bi=Math.max(0,upperBound(analysis.beats,tick,b=>b.start)-1), beat=analysis.beats[bi],bar=analysis.bars[beat.bar];
+ const frac=Math.max(0,Math.min(.999999,(tick-beat.start)/(beat.end-beat.start))), q=bi+frac;
+ return {tick,bi,beat,bar,frac,q}
+}
+function stateAt(t){
+ const p=positionAt(t), sample=$('sample').value,mode=$('mode').value,bar=p.bar;
+ let m,chosen=-1,begin,span;
+ if(mode==='bar'){m=bar.mat[sample];begin=bar.beats[0].index;span=bar.beats.length}
+ else if(mode==='selected'){chosen=Math.min(bar.beats.length-1,Math.max(0,(Number($('beatChoice').value)||1)-1));m=bar.beats[chosen].mat[sample];begin=bar.beats[0].index;span=bar.beats.length}
+ else {chosen=p.beat.within;m=p.beat.mat[sample];begin=p.bi;span=1}
+ const order=matrixOrder(m), vertex=vertexOrder(m,VERTICES[0],order),rate=$('rate').value;let raw;
+ if(rate==='full')raw=Math.min(order,Math.floor((p.q-begin)*(order+1)/span+1e-8));
+ else if(rate==='measure')raw=mode==='chord'?(p.beat.within===0?1:0):1;
+ else if(rate==='0.5'&&mode==='chord')raw=p.bi%2===0?1:0;
+ else raw=1+Math.floor((p.q-begin)*Number(rate)+1e-7);
+ raw=Math.max(0,raw);let k=manual===null?(raw===0?0:(raw%order||order)):Math.max(0,Math.min(order,manual));
+ return {...p,m,order,vertex,k,power:pow(m,k),chosen,mode,sample}
+}
+function matrixHtml(m){return m.map(x=>'<span>'+x+'</span>').join('')}
+function fmt(s){return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
+function renderUI(s,t,force){
+ $('time').textContent=fmt(t)+' / '+fmt(duration);$('seek').value=t;$('measure').textContent='Measure '+(s.bar.index+1)+' · Beat '+(s.beat.within+1);
+ $('meter').textContent=s.bar.num+'/'+s.bar.den+($('tempo').value==='original'?' · '+Math.round(timing.currBpm(s.tick))+' BPM':'');
+ const count=s.bar.beats.length, select=$('beatChoice');if(select.options.length!==count){const old=Number(select.value)||1;select.innerHTML=Array.from({length:count},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join('');select.value=Math.min(count,old)}
+ select.disabled=s.mode!=='selected';
+ const key=[s.bar.index,s.bi,s.mode,s.sample,s.chosen,s.k,s.m.join(',')].join('|');
+ if(force||key!==lastKey){
+  lastKey=key;const label=s.mode==='bar'?'P':'A';$('matrixLabel').textContent=s.mode==='bar'?'Progression product P':'Chord matrix A';$('powerLabel').textContent='Power '+label+'ᵏ';$('definition').textContent=s.mode==='bar'?'P = A'+count+' … A1':'A = E(pₘ) … E(p₁)';$('matrix').innerHTML=matrixHtml(s.m);$('power').innerHTML=matrixHtml(s.power);$('powerK').textContent='k = '+s.k;
+  $('order').textContent=s.order;$('orbit').textContent=s.vertex;$('xyz').textContent='v'+s.k+' = ('+act(s.power,VERTICES[0]).join(', ')+')';
+  $('cycleText').textContent=s.k+' / '+s.order+(s.k===s.order?' · Identity':'');$('cycleFill').style.width=(s.k/s.order*100)+'%';$('exponent').max=s.order;$('exponent').value=s.k;
+  $('cycleHint').textContent=manual===null?'Step or scrub the exponent to pause and inspect.':'Manual inspection · press Play to resume musical timing.';
+  $('chords').innerHTML=s.bar.beats.map((b,i)=>'<button class="chord '+(i===s.beat.within?'current ':'')+(i===s.chosen?'chosen':'')+'" data-tick="'+b.start+'" title="Beat '+(i+1)+' ('+(b.pc[s.sample].join(', ')||'rest')+')"><small>Beat '+(i+1)+'</small><b>'+(b.pc[s.sample].map(p=>NAMES[p]).join(' ')||'Rest')+'</b><small>'+(b.pc[s.sample].join(', ')||'I')+'</small></button>').join('');
+  $('chordNote').textContent=s.sample==='whole'?'All pitched notes overlapping each beat.':'Pitches sounding near the beat boundary.';
+ }
+ const bk=s.bar.index+'|'+s.sample;
+ if(force||bk!==lastBarKey){lastBarKey=bk;const total=analysis.bars.length,window=24,from=Math.max(0,Math.min(total-window,s.bar.index-10)),to=Math.min(total,from+window);$('bars').innerHTML=analysis.bars.slice(from,to).map(b=>'<button title="Measure '+(b.index+1)+' · progression order '+matrixOrder(b.mat[s.sample])+'" class="'+(b.index===s.bar.index?'now':b.index<s.bar.index?'past':'')+'" data-tick="'+b.start+'">'+(b.index+1)+'<span class="tiny">'+matrixOrder(b.mat[s.sample])+'</span></button>').join('');$('barCount').textContent=(s.bar.index+1)+' / '+total+' measures';lastCurrentBar=s.bar.index}
+}
+function renderCube(s){
+ const canvas=$('cube'),r=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+ if(!r.width||!r.height)return;
+ const W=r.width,H=r.height,wp=Math.round(W*dpr),hp=Math.round(H*dpr);if(canvas.width!==wp||canvas.height!==hp){canvas.width=wp;canvas.height=hp}
+ const c=canvas.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#0e171d';c.fillRect(0,0,W,H);
+ const cam=Number($('camera').value),turn=cam?2*Math.PI*s.q/cam:0;lastCameraBeat=turn;
+ const yaw=viewYaw+viewOffset+turn,pitch=viewPitch,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),scale=Math.min(W,H)/20.2;
+ function proj(v){const x=v[0]-5.5,y=v[1]-5.5,z=v[2]-5.5,xx=x*cy+z*sy,zz=-x*sy+z*cy,yy=y*cp-zz*sp,depth=y*sp+zz*cp;return [W*.5+xx*scale,H*.49-yy*scale,depth]}
+ function line(a,b,color,width=1,dash=[]){const p=proj(a),q=proj(b);c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();c.setLineDash([])}
+ const box=Array.from({length:8},(_,i)=>[11*(i&1),11*((i>>1)&1),11*((i>>2)&1)]);
+ if($('grid').checked){for(let i=0;i<=11;i++){const bright=i%5===0||i===11;line([i,0,0],[i,0,11],bright?'#334853':'#21313b');line([0,0,i],[11,0,i],bright?'#334853':'#21313b')}}
+ for(const [a,b] of EDGES)line(box[a],box[b],'#3c505b',1,[3,4]);
+ line([0,0,0],[11.7,0,0],'#d78586',1.5);line([0,0,0],[0,11.7,0],'#8ccbb5',1.5);line([0,0,0],[0,0,11.7],'#809bdc',1.5);
+ c.font='11px ui-monospace,monospace';c.textBaseline='middle';c.textAlign='center';for(const [v,label,color] of [[[12.05,0,0],'x','#e5a5a4'],[[0,12.05,0],'y','#a9e5cd'],[[0,0,12.05],'z','#a7bdf6']]){const p=proj(v);c.fillStyle=color;c.fillText(label,p[0],p[1])}
+ if($('grid').checked){const p=proj([0,0,0]);c.fillStyle='#9fadb4';c.fillText('0',p[0]+5,p[1]+12)}
+ if($('ghost').checked)for(const [a,b] of EDGES)line(VERTICES[a],VERTICES[b],'#82949f',1.15,[5,5]);
+ const out=VERTICES.map(v=>act(s.power,v)),pts=out.map(proj);
+ const faceColors=['rgba(76,201,181,.10)','rgba(106,218,206,.13)','rgba(94,163,207,.12)','rgba(93,196,195,.14)','rgba(106,188,222,.11)','rgba(127,222,194,.13)'];
+ FACES.map((face,i)=>({face,i,depth:face.reduce((d,j)=>d+pts[j][2],0)/4})).sort((a,b)=>a.depth-b.depth).forEach(f=>{c.fillStyle=faceColors[f.i];c.beginPath();f.face.forEach((j,i)=>i?c.lineTo(pts[j][0],pts[j][1]):c.moveTo(pts[j][0],pts[j][1]));c.closePath();c.fill()});
+ EDGES.map(([a,b])=>({a,b,depth:(pts[a][2]+pts[b][2])/2})).sort((a,b)=>a.depth-b.depth).forEach(e=>line(out[e.a],out[e.b],e.depth<0?'#4daca8':'#81e6cd',e.depth<0?1.8:2.5));
+ pts.map((p,i)=>({p,i})).sort((a,b)=>a.p[2]-b.p[2]).forEach(({p,i})=>{c.beginPath();c.fillStyle=i===0?'#ffd28f':'#b8f5e7';c.arc(p[0],p[1],i===0?5:3.2,0,Math.PI*2);c.fill();c.strokeStyle='#14242a';c.lineWidth=1;c.stroke()});
+ const p=pts[0];c.fillStyle='#ffd28f';c.font='12px ui-monospace,monospace';c.textAlign='left';c.fillText('v₀',p[0]+8,p[1]-9)
+}
+function render(force=false){if(!song)return;const t=timeNow(),s=stateAt(t);renderUI(s,t,force);renderCube(s)}
+function inspect(n){halt();const s=stateAt(cursor);manual=Math.max(0,Math.min(s.order,n));render(true)}
+async function openMidi(file){if(!file)return;if(file.size>10*1024*1024){$('error').textContent='Choose a MIDI file smaller than 10 MB.';return}try{const s=parseMidi(await file.arrayBuffer());loadSong(s,file.name)}catch(e){$('error').textContent='Cannot load this MIDI: '+e.message}}
+$('load').onclick=()=>$('file').click();$('file').onchange=e=>{openMidi(e.target.files[0]);e.target.value=''};$('demo').onclick=()=>loadSong(demoSong(),'Original demo progression');
+const dz=$('drop');for(const ev of ['dragenter','dragover'])dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('dragging')});for(const ev of ['dragleave','drop'])dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('dragging')});dz.addEventListener('drop',e=>openMidi(e.dataTransfer.files[0]));
+$('play').onclick=play;$('restart').onclick=()=>seekSec(0);$('prev').onclick=()=>jumpTick(analysis.bars[Math.max(0,lastCurrentBar-1)].start);$('next').onclick=()=>jumpTick(analysis.bars[Math.min(analysis.bars.length-1,lastCurrentBar+1)].start);$('seek').oninput=e=>seekSec(Number(e.target.value));
+$('tempo').onchange=changeTiming;$('bpm').onchange=changeTiming;$('volume').oninput=e=>{if(master)master.gain.setTargetAtTime(Number(e.target.value),ac.currentTime,.03)};
+for(const id of ['tone','drums'])$(id).onchange=()=>{if(playing){const t=timeNow();seekSec(t)}};
+for(const id of ['mode','sample','rate','beatChoice'])$(id).onchange=()=>{manual=null;lastBarKey='';render(true)};
+$('camera').onchange=()=>render(true);$('ghost').onchange=()=>render(true);$('grid').onchange=()=>render(true);$('resetView').onclick=()=>{viewYaw=-.60;viewPitch=.34;viewOffset=0;render(true)};
+$('minus').onclick=()=>inspect(stateAt(timeNow()).k-1);$('plus').onclick=()=>{const s=stateAt(timeNow()),n=s.k>=s.order?0:s.k+1;inspect(n)};$('resetCycle').onclick=()=>inspect(0);$('exponent').oninput=e=>inspect(Number(e.target.value));
+for(const id of ['chords','bars'])$(id).onclick=e=>{const b=e.target.closest('button[data-tick]');if(b)jumpTick(Number(b.dataset.tick))};
+const cv=$('cube');cv.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(!pointer)return;viewOffset+=(e.clientX-pointer.x)*.009;viewPitch=Math.max(-1.2,Math.min(1.2,viewPitch+(e.clientY-pointer.y)*.008));pointer={x:e.clientX,y:e.clientY};render()});for(const name of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(name,()=>pointer=null);
+window.addEventListener('resize',()=>render(true));window.addEventListener('pagehide',halt);
+loadSong(demoSong(),'Original demo progression');
+function loop(){if(playing)render();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script>
+</body></html>
