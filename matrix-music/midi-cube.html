@@ -70,7 +70,8 @@ details{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:1
 <div class="controls">
 <div class="control"><label class="label" for="tempo">Tempo</label><select id="tempo"><option value="fixed">Fixed BPM</option><option value="original">Original MIDI tempos</option></select></div>
 <div class="control small"><label class="label" for="bpm">Quarter-note BPM</label><input type="number" id="bpm" min="20" max="300" step="1" value="96"></div>
-<div class="control"><label class="label" for="tone">Chip tone</label><select id="tone"><option value="square">Square wave</option><option value="pulse">25% pulse wave</option><option value="triangle">Triangle wave</option></select></div>
+<div class="control"><label class="label" for="tone">Sound style</label><select id="tone"><option value="square">Square wave</option><option value="pulse">25% pulse wave</option><option value="triangle">Triangle wave</option><option value="tape">1960s tape machine</option></select></div>
+<div class="control" id="tapeSpeedControl" hidden><label class="label" for="tapeSpeed">Tape speed (pitch + tempo)</label><select id="tapeSpeed"><option value="0.75">0.75× · slowed tape</option><option value="1" selected>1× · original speed</option><option value="1.25">1.25× · fast reel</option><option value="1.5">1.5× · faster reel</option><option value="2">2× · double speed</option></select></div>
 <div class="control small"><label class="label" for="volume">Volume</label><input type="range" id="volume" min="0" max="1" step=".01" value=".65"></div>
 <div class="control small"><span class="label">Channel 10</span><label class="check"><input id="drums" class="checkbox" type="checkbox" checked> Drums</label></div>
 </div>
@@ -123,7 +124,7 @@ details{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:1
 <p>The cube consists of eight labeled vertices at the corners of [2,7]³. Each transformed vertex is <code>Pv mod 12</code> where P is the accumulated matrix (or Mᵏ in power mode), displayed as a representative in the range 0–11. The six face colors follow their original vertex labels through every transformation. When Cube burst on return is enabled, an exact return from a nonidentity transformation releases a short-lived copy of the colored faces; the underlying modular cube and music continue unchanged. Edges connect these representatives, so they can wrap, skew, or appear to intersect; this is not generally a Euclidean cube after transformation. The edge length 5 is a unit modulo 12, so the complete labeled cube returns precisely when the entire matrix does. A single vertex may return earlier. The camera remains fixed unless you drag the view; only the matrix transformations are driven by musical timing.</p>
 <p><strong>Interpolation.</strong> The exact modular endpoints are <code>v₀ = P₀v mod 12</code> and <code>v₁ = P₁v mod 12</code>, represented by coordinates in [0,11]. During each rhythmic interval the displayed point is <code>v(t) = (1 − t)v₀ + tv₁</code>, with <code>0 ≤ t ≤ 1</code>. At 100% the linear transition occupies the whole interval; shorter settings arrive sooner and hold the endpoint. Intermediate coordinates are in ℝ³, not ℤ₁₂³. Thus matrix products, modular cycles and MIDI timing do not change. Manual t inspection pauses the music, and each step button selects an exact endpoint.</p>
 <p>All matrices lie in SL₃(ℤ₁₂). Their orders are computed by dividing the group order <code>2¹⁵·3⁴·7·13</code> by prime factors and testing matrix powers. The Chinese remainder theorem decomposes the group over ℤ₃ and ℤ₄. The vertex period is computed by the same divisor method on the matrix's order.</p>
-<p>MIDI formats 0 and 1 with metrical (PPQ) timing are supported. The denominator of the MIDI time signature determines the metrical beat; for example 6/8 is counted as six eighth-note beats, not two dotted-quarter beats. The fixed-tempo option ignores the MIDI tempo map; the alternative follows it. Pitched note events are played with equal gain using the selected chip waveform. Source note-on/off timings are retained; controller data (including sustain pedal), original instrument timbres, pitch bends and velocity dynamics are not reproduced. Channel 10 percussion is approximated by short chip-style drum sounds and excluded from harmony analysis. Large files are limited to 10 MB, 60,000 note events, 20,000 metrical beats and 30 minutes at the selected tempo. No data from the loaded file leaves the browser. The public classical excerpts use all four written parts of the CC0 <a href="https://fourscoreandmore.org/openscore/stringquartets/" target="_blank" rel="noopener noreferrer">OpenScore String Quartets</a> scores: Alban Berg, String Quartet Op. 3, II, measures 42–102 (<a href="https://imslp.org/wiki/Special:ReverseLookup/22756" target="_blank" rel="noopener noreferrer">Universal Edition, ca. 1925</a>); Erwin Schulhoff, String Quartet No. 1, IV, measures 22–41 (<a href="https://imslp.org/wiki/Special:ReverseLookup/581718" target="_blank" rel="noopener noreferrer">1925 edition</a>); Bartók No. 2, I, measures 1–53; Ravel III, measures 1–27 and IV, measures 1–87. Fixed quarter-note tempos are 48, 50, 105, 44, and 126 BPM respectively. All written pitches and durations in these excerpts are retained; ties are sustained and original meters are preserved. Personal preloads are imported once and stored in this browser, not on GitHub; clearing browser data or choosing Forget preloads removes the saved copies. The app never starts audio automatically.</p>
+<p>MIDI formats 0 and 1 with metrical (PPQ) timing are supported. The denominator of the MIDI time signature determines the metrical beat; for example 6/8 is counted as six eighth-note beats, not two dotted-quarter beats. The fixed-tempo option ignores the MIDI tempo map; the alternative follows it. Pitched note events are played with equal gain using the selected sound style. The 1960s tape machine adds analog-style saturation, bandwidth filtering, and subtle wow/flutter to the synthesized MIDI. Its optional tape speed control scales pitch and tempo together; the cube follows the same scaled clock. At 1× the original nominal pitches and timing remain unchanged. Source note-on/off timing relationships are retained; controller data (including sustain pedal), original instrument timbres, pitch bends and velocity dynamics are not reproduced. Channel 10 percussion is approximated by short chip-style drum sounds and excluded from harmony analysis. Large files are limited to 10 MB, 60,000 note events, 20,000 metrical beats and 30 minutes at the selected tempo. No data from the loaded file leaves the browser. The public classical excerpts use all four written parts of the CC0 <a href="https://fourscoreandmore.org/openscore/stringquartets/" target="_blank" rel="noopener noreferrer">OpenScore String Quartets</a> scores: Alban Berg, String Quartet Op. 3, II, measures 42–102 (<a href="https://imslp.org/wiki/Special:ReverseLookup/22756" target="_blank" rel="noopener noreferrer">Universal Edition, ca. 1925</a>); Erwin Schulhoff, String Quartet No. 1, IV, measures 22–41 (<a href="https://imslp.org/wiki/Special:ReverseLookup/581718" target="_blank" rel="noopener noreferrer">1925 edition</a>); Bartók No. 2, I, measures 1–53; Ravel III, measures 1–27 and IV, measures 1–87. Fixed quarter-note tempos are 48, 50, 105, 44, and 126 BPM respectively. All written pitches and durations in these excerpts are retained; ties are sustained and original meters are preserved. Personal preloads are imported once and stored in this browser, not on GitHub; clearing browser data or choosing Forget preloads removes the saved copies. The app never starts audio automatically.</p>
 </details>
 </main>
 <script>
@@ -209,8 +210,9 @@ function mixedMeterDemo(){
 }
 function eventsByTick(events,base){const all=[base,...events].sort((a,b)=>a.tick-b.tick||(a.seq??-1)-(b.seq??-1));const arr=[];for(const e of all){if(arr.length&&arr[arr.length-1].tick===e.tick)arr[arr.length-1]=e;else arr.push(e)}return arr}
 function upperBound(arr,x,key){let l=0,r=arr.length;while(l<r){const m=(l+r)>>1;if(key(arr[m])<=x)l=m+1;else r=m}return l}
-function makeTiming(s,mode,bpm){
- const ts=mode==='original'?eventsByTick(s.tempos,{tick:0,us:500000}):[{tick:0,us:60000000/bpm}];
+function makeTiming(s,mode,bpm,speed=1){
+ const base=mode==='original'?eventsByTick(s.tempos,{tick:0,us:500000}):[{tick:0,us:60000000/bpm}];
+ const ts=speed===1?base:base.map(t=>({...t,us:t.us/speed}));
  let secs=0;const seg=ts.map((t,i)=>{if(i)secs+=(t.tick-ts[i-1].tick)/s.ppq*ts[i-1].us/1e6;return {...t,sec:secs}});
  const toSec=t=>{const a=seg[Math.max(0,upperBound(seg,t,x=>x.tick)-1)];return a.sec+(t-a.tick)/s.ppq*a.us/1e6};
  const toTick=t=>{const a=seg[Math.max(0,upperBound(seg,t,x=>x.sec)-1)];return a.tick+(t-a.sec)*s.ppq*1e6/a.us};
@@ -325,22 +327,49 @@ function selectClassical(item){
  }catch(e){$('error').textContent='Cannot load classical excerpt: '+e.message}
 }
 
-let song,analysis,timing,noteTimes=[],duration=0,songName='',manual=null,manualT=1,lastKey='',lastBarKey='',lastCurrentBar=0,tempoSettings={mode:'fixed',bpm:96};
-let ac=null,master=null,pulse=null,noise=null,live=new Set(),timer=null,playing=false,cursor=0,anchorCtx=0,anchorSong=0,noteCursor=0,gainPerNote=.06,starting=false;
+let song,analysis,timing,noteTimes=[],duration=0,songName='',manual=null,manualT=1,lastKey='',lastBarKey='',lastCurrentBar=0,tempoSettings={mode:'fixed',bpm:96,tone:'square',tapeSpeed:1,speed:1};
+let ac=null,master=null,pulse=null,noise=null,tapeBus=null,tapeGate=null,tapeOscillators=[],live=new Set(),timer=null,playing=false,cursor=0,anchorCtx=0,anchorSong=0,noteCursor=0,gainPerNote=.06,starting=false;
 let viewYaw=-.60,viewPitch=.34,pointer=null;
 const BURST_SECONDS=.68;let burstCache=null,burstSince=0,burstTail=null;
 function timeNow(){return playing?Math.min(duration,Math.max(anchorSong,anchorSong+(ac.currentTime-anchorCtx))):cursor}
 function stopNodes(){for(const item of live){try{item.source.stop()}catch(e){}try{item.source.disconnect();item.gain.disconnect()}catch(e){}}live.clear()}
-function halt(){if(playing)cursor=timeNow();playing=false;burstTail=null;if(timer!==null){clearInterval(timer);timer=null}stopNodes();$('play').textContent='▶ Play'}
+function halt(){if(playing)cursor=timeNow();playing=false;burstTail=null;if(timer!==null){clearInterval(timer);timer=null}stopNodes();if(tapeGate)tapeGate.gain.setValueAtTime(0,ac.currentTime);$('play').textContent='▶ Play'}
 function initializeAudio(){if(ac)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Web Audio is not supported in this browser.');ac=new C();master=ac.createGain();master.gain.value=Number($('volume').value);master.connect(ac.destination);const re=new Float32Array(36),im=new Float32Array(36);for(let k=1;k<36;k++)re[k]=2*Math.sin(Math.PI*k*.25)/(Math.PI*k);pulse=ac.createPeriodicWave(re,im);noise=ac.createBuffer(1,Math.floor(ac.sampleRate*.4),ac.sampleRate);let z=noise.getChannelData(0);for(let i=0;i<z.length;i++)z[i]=Math.random()*2-1}
+// Tape is a local, real-time effect on the existing MIDI voices, not a new recording.
+function selectedTapeSpeed(){
+ const v=Number($('tapeSpeed').value);
+ return [0.75,1,1.25,1.5,2].includes(v)?v:1
+}
+function playbackSpeed(){return $('tone').value==='tape'?selectedTapeSpeed():1}
+function updateTapeUI(){$('tapeSpeedControl').hidden=$('tone').value!=='tape'}
+function initializeTape(){
+ if(tapeBus)return;
+ const input=ac.createGain(), high=ac.createBiquadFilter(), saturation=ac.createWaveShaper(),
+  low=ac.createBiquadFilter(), transport=ac.createDelay(.05),gate=ac.createGain();
+ high.type='highpass';high.frequency.value=65;high.Q.value=.65;
+ const curve=new Float32Array(2049),drive=2.15;
+ for(let i=0;i<curve.length;i++)curve[i]=Math.tanh(drive*(2*i/(curve.length-1)-1))/Math.tanh(drive);
+ saturation.curve=curve;saturation.oversample='2x';
+ low.type='lowpass';low.frequency.value=3000;low.Q.value=.66;
+ transport.delayTime.value=.004;gate.gain.value=0;
+ input.connect(high);high.connect(saturation);saturation.connect(low);low.connect(transport);transport.connect(gate);gate.connect(master);
+ // Slow capstan drift and faster flutter modulate the tape's delay (and therefore pitch).
+ for(const [hz,depth] of [[.72,.0006],[7.2,.00013]]){
+  const motor=ac.createOscillator(), amount=ac.createGain();
+  motor.type='sine';motor.frequency.value=hz;amount.gain.value=depth;
+  motor.connect(amount);amount.connect(transport.delayTime);motor.start();
+  tapeOscillators.push({motor,amount});
+ }
+ tapeBus=input;tapeGate=gate;
+}
 function schedule(n,start,dt){
  if(dt<=0.002)return;const when=Math.max(ac.currentTime+.001,anchorCtx+start-anchorSong),end=when+dt;
- const g=ac.createGain();let src,amp=gainPerNote;
- if(n.ch===9){if(!$('drums').checked)return;dt=Math.min(dt,n.p===35||n.p===36?.15:.075);amp=Math.min(.13,gainPerNote*2.4);if(n.p===35||n.p===36){src=ac.createOscillator();src.type='sine';src.frequency.setValueAtTime(100,when);src.frequency.exponentialRampToValueAtTime(37,when+dt)}else {src=ac.createBufferSource();src.buffer=noise;src.playbackRate.value=n.p>=42&&n.p<=46?2.1:.85}}
- else {src=ac.createOscillator();const tone=$('tone').value;if(tone==='pulse')src.setPeriodicWave(pulse);else src.type=tone;src.frequency.value=440*2**((n.p-69)/12)}
+ const g=ac.createGain(),tone=tempoSettings.tone,speed=tempoSettings.speed;let src,amp=gainPerNote;
+ if(n.ch===9){if(!$('drums').checked)return;dt=Math.min(dt,(n.p===35||n.p===36?.15:.075)/speed);amp=Math.min(.13,gainPerNote*2.4);if(n.p===35||n.p===36){src=ac.createOscillator();src.type='sine';src.frequency.setValueAtTime(100*speed,when);src.frequency.exponentialRampToValueAtTime(37*speed,when+dt)}else {src=ac.createBufferSource();src.buffer=noise;src.playbackRate.value=(n.p>=42&&n.p<=46?2.1:.85)*speed}}
+ else {src=ac.createOscillator();if(tone==='pulse')src.setPeriodicWave(pulse);else src.type=tone==='tape'?'sawtooth':tone;src.frequency.value=440*2**((n.p-69)/12)*speed}
  const finish=when+dt, edge=Math.min(.005,dt*.25);
  g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(amp,when+edge);g.gain.setValueAtTime(amp,Math.max(when+edge,finish-edge));g.gain.linearRampToValueAtTime(0,finish);
- src.connect(g);g.connect(master);const entry={source:src,gain:g};live.add(entry);src.onended=()=>{live.delete(entry);try{src.disconnect();g.disconnect()}catch(e){}};src.start(when);src.stop(finish+.001)
+ src.connect(g);g.connect(tone==='tape'?tapeBus:master);const entry={source:src,gain:g};live.add(entry);src.onended=()=>{live.delete(entry);try{src.disconnect();g.disconnect()}catch(e){}};src.start(when);src.stop(finish+.001)
 }
 function pump(){
  if(!playing)return;const now=timeNow();if(now>=duration){const tail=finishBurstTail();cursor=duration;halt();cursor=duration;burstTail=tail;render(true);return}
@@ -349,26 +378,26 @@ function pump(){
 }
 async function play(){
  if(playing){halt();render(true);return}if(starting)return;starting=true;
- try{initializeAudio();await ac.resume();if(cursor>=duration-.005)cursor=0;manual=null;burstTail=null;burstSince=cursor;anchorCtx=ac.currentTime+.035;anchorSong=cursor;playing=true;noteCursor=0;
+ try{initializeAudio();await ac.resume();if(tempoSettings.tone==='tape'){initializeTape();tapeGate.gain.setValueAtTime(.82,ac.currentTime)}if(cursor>=duration-.005)cursor=0;manual=null;burstTail=null;burstSince=cursor;anchorCtx=ac.currentTime+.035;anchorSong=cursor;playing=true;noteCursor=0;
  while(noteCursor<noteTimes.length&&noteTimes[noteCursor].s<cursor){const n=noteTimes[noteCursor++];if(n.e>cursor)schedule(n,cursor,n.e-cursor)}
  pump();timer=setInterval(pump,40);$('play').textContent='❚❚ Pause';$('error').textContent='';
  }catch(e){halt();$('error').textContent='Playback failed: '+e.message}finally{starting=false;render(true)}
 }
 function seekSec(t){const resume=playing;halt();cursor=Math.max(0,Math.min(duration,t));manual=null;lastKey='';render(true);if(resume)play()}
 function jumpTick(t){seekSec(timing.toSec(t))}
-function prepareTiming(preserveTick=0){const bpm=Math.max(20,Math.min(300,Number($('bpm').value)||96));$('bpm').value=bpm;const tm=makeTiming(song,$('tempo').value,bpm);const dur=tm.toSec(analysis.end);if(dur>1800)throw Error('This tempo would make playback exceed 30 minutes.');duration=dur;timing=tm;
+function prepareTiming(preserveTick=0){const bpm=Math.max(20,Math.min(300,Number($('bpm').value)||96));$('bpm').value=bpm;const speed=playbackSpeed(),tm=makeTiming(song,$('tempo').value,bpm,speed);const dur=tm.toSec(analysis.end);if(dur>1800)throw Error('This tempo would make playback exceed 30 minutes.');duration=dur;timing=tm;
  noteTimes=song.notes.map(n=>({...n,s:tm.toSec(n.start),e:tm.toSec(n.end)}));let edges=[];for(const n of noteTimes)if(n.ch!==9){edges.push([n.s,1],[n.e,-1])}edges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let count=0,peak=1;for(const e of edges){count+=e[1];peak=Math.max(peak,count)}gainPerNote=Math.min(.12,.65/peak);
- cursor=Math.max(0,Math.min(duration,timing.toSec(preserveTick)));$('seek').max=duration;tempoSettings={mode:$('tempo').value,bpm};manual=null
+ cursor=Math.max(0,Math.min(duration,timing.toSec(preserveTick)));$('seek').max=duration;tempoSettings={mode:$('tempo').value,bpm,tone:$('tone').value||'square',tapeSpeed:selectedTapeSpeed(),speed};updateTapeUI();manual=null
 }
 function loadSong(s,name){
  const a=makeBeats(s), initial=Math.round(makeTiming(s,'original',96).currBpm(0));const fixed=Math.max(20,Math.min(300,initial));
- const tm=makeTiming(s,'fixed',fixed);if(tm.toSec(a.end)>1800)throw Error('MIDI exceeds 30 minutes at its initial tempo.');
- halt();activePreset=null;activeClassical=null;updatePreloadUI();updateClassicalUI();$('classicalStatus').innerHTML='Select a score excerpt, then press Play. Each includes all four string parts at a steady tempo. Source: <a href="https://fourscoreandmore.org/openscore/stringquartets/" target="_blank" rel="noopener noreferrer">OpenScore String Quartets (CC0)</a>.';song=s;analysis=a;songName=name;cache.clear();meterPlan=null;meterPlanKey='';patternMeter='';$('tempo').value=makeTiming(s,'original',fixed).toSec(a.end)<=1800?'original':'fixed';$('bpm').value=fixed;$('bpm').disabled=$('tempo').value==='original';prepareTiming(0);manual=0;manualT=1;lastKey='';lastBarKey='';viewYaw=-.60;viewPitch=.34;
+ const tm=makeTiming(s,'fixed',fixed,playbackSpeed());if(tm.toSec(a.end)>1800)throw Error('MIDI exceeds 30 minutes at its initial tempo.');
+ halt();activePreset=null;activeClassical=null;updatePreloadUI();updateClassicalUI();$('classicalStatus').innerHTML='Select a score excerpt, then press Play. Each includes all four string parts at a steady tempo. Source: <a href="https://fourscoreandmore.org/openscore/stringquartets/" target="_blank" rel="noopener noreferrer">OpenScore String Quartets (CC0)</a>.';song=s;analysis=a;songName=name;cache.clear();meterPlan=null;meterPlanKey='';patternMeter='';$('tempo').value=makeTiming(s,'original',fixed,playbackSpeed()).toSec(a.end)<=1800?'original':'fixed';$('bpm').value=fixed;$('bpm').disabled=$('tempo').value==='original';prepareTiming(0);manual=0;manualT=1;lastKey='';lastBarKey='';viewYaw=-.60;viewPitch=.34;
  $('filename').textContent=name;const drums=s.notes.filter(n=>n.ch===9).length;
  $('filemeta').textContent=s.notes.length.toLocaleString()+' note events · '+s.trackCount+' track'+(s.trackCount===1?'':'s')+' · '+a.bars.length+' measures'+(drums?' · '+drums+' drum events':'')+' · local playback';
  $('error').textContent=s.unclosed?s.unclosed+' unclosed note(s) ended at their track boundary.':'';render(true)
 }
-function changeTiming(){if(!song)return;const oldTick=timing.toTick(timeNow()),was=playing,oldTiming=timing,oldDuration=duration;halt();try{prepareTiming(oldTick);$('error').textContent='';$('bpm').disabled=$('tempo').value==='original';render(true);if(was)play()}catch(e){timing=oldTiming;duration=oldDuration;$('tempo').value=tempoSettings.mode;$('bpm').value=tempoSettings.bpm;$('bpm').disabled=tempoSettings.mode==='original';$('error').textContent=e.message;render(true)}}
+function changeTiming(){if(!song)return;const oldTick=timing.toTick(timeNow()),was=playing,oldTiming=timing,oldDuration=duration;halt();try{prepareTiming(oldTick);$('error').textContent='';$('bpm').disabled=$('tempo').value==='original';render(true);if(was)play()}catch(e){timing=oldTiming;duration=oldDuration;$('tempo').value=tempoSettings.mode;$('bpm').value=tempoSettings.bpm;$('tone').value=tempoSettings.tone;$('tapeSpeed').value=String(tempoSettings.tapeSpeed);updateTapeUI();$('bpm').disabled=tempoSettings.mode==='original';$('error').textContent=e.message;render(true)}}
 function positionAt(t){
  const rawTick=timing.toTick(t), nearestTick=Math.round(rawTick);
  const tick=Math.max(0,Math.min(analysis.end-1e-7,Math.abs(rawTick-nearestTick)<1e-7?nearestTick:rawTick)), bi=Math.max(0,upperBound(analysis.beats,tick,b=>b.start)-1), beat=analysis.beats[bi],bar=analysis.bars[beat.bar];
@@ -541,7 +570,7 @@ function matrixHtml(m){return m.map(x=>'<span>'+x+'</span>').join('')}
 function fmt(s){return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
 function renderUI(s,t,force){
  $('time').textContent=fmt(t)+' / '+fmt(duration);$('seek').value=t;$('measure').textContent='Measure '+(s.bar.index+1)+' · Beat '+(s.beat.within+1);
- $('meter').textContent=s.bar.num+'/'+s.bar.den+($('tempo').value==='original'?' · '+Math.round(timing.currBpm(s.tick))+' BPM':'');
+ $('meter').textContent=s.bar.num+'/'+s.bar.den+(($('tempo').value==='original'||tempoSettings.speed!==1)?' · '+Math.round(timing.currBpm(s.tick))+' BPM':'');
  const count=s.bar.beats.length, select=$('beatChoice');if(select.options.length!==count){const old=Number(select.value)||1;select.innerHTML=Array.from({length:count},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join('');select.value=Math.min(count,old)}
  select.disabled=s.mode!=='selected';
  const isMeter=s.mode==='meter';
@@ -696,7 +725,8 @@ $('load').onclick=()=>$('file').click();$('file').onchange=e=>{openMidi(e.target
 const dz=$('drop');for(const ev of ['dragenter','dragover'])dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('dragging')});for(const ev of ['dragleave','drop'])dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('dragging')});dz.addEventListener('drop',e=>openMidi(e.dataTransfer.files[0]));
 $('play').onclick=play;$('restart').onclick=()=>seekSec(0);$('prev').onclick=()=>jumpTick(analysis.bars[Math.max(0,lastCurrentBar-1)].start);$('next').onclick=()=>jumpTick(analysis.bars[Math.min(analysis.bars.length-1,lastCurrentBar+1)].start);$('seek').oninput=e=>seekSec(Number(e.target.value));
 $('tempo').onchange=changeTiming;$('bpm').onchange=changeTiming;$('volume').oninput=e=>{if(master)master.gain.setTargetAtTime(Number(e.target.value),ac.currentTime,.03)};
-for(const id of ['tone','drums'])$(id).onchange=()=>{if(playing){const t=timeNow();seekSec(t)}};
+$('tone').onchange=changeTiming;$('tapeSpeed').onchange=changeTiming;
+$('drums').onchange=()=>{if(playing){const t=timeNow();seekSec(t)}};
 for(const id of ['mode','sample','rate','beatChoice','grouping','closure'])$(id).onchange=()=>{manual=null;lastBarKey='';render(true)};
 $('applyPattern').onclick=()=>{
  const bar=positionAt(timeNow()).bar,meter=bar.num+'/'+bar.den,group=parseGrouping($('pattern').value,bar.num);
